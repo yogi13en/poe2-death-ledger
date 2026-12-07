@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#050504" />
+      <stop offset=".42" stop-color="#0c0a08" />
+      <stop offset=".7" stop-color="#1c130b" />
+      <stop offset="1" stop-color="#0a0806" />
+    </linearGradient>
+    <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#d8c08a" stop-opacity=".34" />
+      <stop offset=".35" stop-color="#a9824e" stop-opacity=".12" />
+      <stop offset="1" stop-color="#a9824e" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mount1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#171310" />
+      <stop offset="1" stop-color="#0a0807" />
+    </linearGradient>
+    <linearGradient id="mount2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#100d0a" />
+      <stop offset="1" stop-color="#070605" />
+    </linearGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b39a6c" stop-opacity="0" />
+      <stop offset=".45" stop-color="#b39a6c" stop-opacity=".08" />
+      <stop offset=".6" stop-color="#d7c39a" stop-opacity=".13" />
+      <stop offset="1" stop-color="#b39a6c" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15110d" />
+      <stop offset="1" stop-color="#060505" />
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c8a96a" stop-opacity=".45" />
+      <stop offset="1" stop-color="#c8a96a" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="vignette" cx=".58" cy=".45" r=".72">
+      <stop offset=".4" stop-color="#050403" stop-opacity="0" />
+      <stop offset=".78" stop-color="#050403" stop-opacity=".45" />
+      <stop offset="1" stop-color="#050403" stop-opacity=".94" />
+    </radialGradient>
+    <radialGradient id="emberGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffb45f" stop-opacity=".8" />
+      <stop offset=".4" stop-color="#e07a3e" stop-opacity=".25" />
+      <stop offset="1" stop-color="#e07a3e" stop-opacity="0" />
+    </radialGradient>
+    <filter id="blurL" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="46" />
+    </filter>
+    <filter id="blurM" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="16" />
+    </filter>
+    <filter id="blurS" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" />
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+      <feComponentTransfer>
+        <feFuncA type="linear" slope=".055" />
+      </feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#sky)" />
+
+  <!-- мутная луна -->
+  <circle cx="1170" cy="238" r="270" fill="url(#moonGlow)" />
+  <circle cx="1170" cy="238" r="83" fill="#c4ad84" opacity=".14" filter="url(#blurM)" />
+  <circle cx="1170" cy="238" r="59" fill="#cbb58d" opacity=".2" />
+  <circle cx="1170" cy="238" r="59" fill="none" stroke="#e2cfa9" stroke-opacity=".1" stroke-width="1" />
+
+  <!-- облака -->
+  <g filter="url(#blurL)" opacity=".75">
+    <ellipse cx="380" cy="210" rx="430" ry="52" fill="#16110c" />
+    <ellipse cx="1080" cy="160" rx="520" ry="42" fill="#1d150e" />
+    <ellipse cx="1330" cy="350" rx="460" ry="48" fill="#120e0a" />
+    <ellipse cx="700" cy="420" rx="620" ry="58" fill="#1a120b" opacity=".8" />
+  </g>
+
+  <!-- дальние горы -->
+  <path d="M0 585 110 520 190 548 300 462 392 520 512 428 610 505 700 470 790 522 900 452 1010 515 1105 470 1215 540 1325 488 1440 552 1540 512 1600 548V1000H0Z" fill="url(#mount1)" opacity=".8" />
+  <path d="M0 660 120 596 240 640 340 562 450 630 570 566 690 640 820 578 950 645 1080 586 1200 648 1320 592 1450 650 1560 610 1600 640V1000H0Z" fill="url(#mount2)" />
+
+  <!-- туман -->
+  <g filter="url(#blurM)">
+    <ellipse cx="700" cy="640" rx="760" ry="42" fill="url(#fog)" />
+    <ellipse cx="980" cy="710" rx="700" ry="34" fill="url(#fog)" opacity=".8" />
+    <ellipse cx="380" cy="760" rx="620" ry="30" fill="url(#fog)" opacity=".6" />
+  </g>
+
+  <!-- руины справа -->
+  <g>
+    <path d="M1100 1000V420c0-118 88-212 210-212s210 94 210 212v580h-92V430c0-76-50-132-118-132s-118 56-118 132v570Z" fill="url(#stone)" />
+    <path d="M1100 420c0-118 88-212 210-212s210 94 210 212" fill="none" stroke="url(#rim)" stroke-width="2" />
+    <path d="M1152 1000V438c0-95 62-166 158-166s158 71 158 166v562" fill="none" stroke="#0a0806" stroke-width="1.5" opacity=".8" />
+    <path d="M1230 1000V470h160v530" fill="#080706" opacity=".62" />
+    <path d="M1230 470h160M1237 520h146M1237 580h146M1237 640h146M1237 700h146M1237 760h146M1237 820h146M1237 880h146M1237 940h146" stroke="#1c160f" stroke-width="2" opacity=".55" />
+    <path d="M1072 1000V560h30v440ZM1508 1000V520h32v480Z" fill="#0a0807" />
+    <path d="M1072 560h30M1508 520h32" stroke="#8a7240" stroke-opacity=".35" stroke-width="2" />
+    <path d="M1130 236 1260 62l26 24-118 166Z" fill="#0a0807" opacity=".7" />
+    <path d="M1460 260 1332 78l-24 22 116 168Z" fill="#0a0807" opacity=".6" />
+  </g>
+
+  <!-- цепи -->
+  <g stroke="#2a2117" stroke-width="2.4" fill="none" opacity=".7">
+    <path d="M1300 0c2 70-14 104 4 166s-8 96 4 152" stroke-dasharray="5 7" />
+    <path d="M1420 0c-4 56 10 92-2 148s6 88-2 132" stroke-dasharray="5 7" />
+    <path d="M1206 300c12 28 12 52 2 74" stroke-dasharray="4 6" />
+  </g>
+  <path d="M1304 318c18 22 18 42 2 58-16-16-16-36-2-58Z" fill="#17120c" stroke="#3a2e1d" stroke-width="1" />
+  <path d="M1418 280c18 22 18 42 2 58-16-16-16-36-2-58Z" fill="#17120c" stroke="#3a2e1d" stroke-width="1" />
+
+  <!-- мёртвые деревья слева -->
+  <g fill="none" stroke="#070605" stroke-linecap="round">
+    <path d="M120 1000c8-152 2-286-18-420 4-12 14-12 20 2 12 96 18 190 26 286 10-74 16-138 26-208 4-10 13-8 15 2-6 90-12 158-16 224 30-78 54-144 86-210 6-8 15-2 13 8-26 82-46 154-62 222 34-50 66-92 100-132 8-6 15 4 9 12-34 52-60 98-84 140 22-12 44-22 68-30 8 0 10 10 2 14-34 18-62 40-88 66 10 2 20 4 30 8" />
+    <path d="M330 1000c-10-118-8-224 6-330-2-10-12-10-15 0-8 74-12 146-14 214-16-58-30-108-48-158-4-8-14-4-12 6 14 62 26 116 36 166-24-42-48-78-76-110-6-6-14 2-8 10 26 38 48 74 66 110-20-10-38-18-58-24-8-2-10 8-2 12 24 10 46 22 64 36" />
+    <path d="M1610 1000c-10-190-4-330 20-470 4-12 16-10 18 4 10 116 8 226 6 336 20-86 42-160 72-234 6-10 18-4 16 8-26 94-46 186-58 278 24-58 52-110 84-158 6-8 18 0 14 8-30 62-54 122-72 182 18-20 38-38 60-54" />
+  </g>
+
+  <!-- вороны -->
+  <g fill="#060505">
+    <path d="M890 310c14-10 24-14 36-12-8 3-14 8-18 14 8-3 16-3 24 0-10 4-18 10-24 18-5-9-11-15-18-20Z" opacity=".8" />
+    <path d="M950 268c10-7 18-10 27-9-6 3-11 6-14 10 6-2 12-2 18 0-8 3-14 8-18 13-4-6-8-11-13-14Z" opacity=".65" />
+    <path d="M846 354c8-6 15-8 22-7-5 2-8 5-11 8 5-1 9-1 13 0-6 3-10 6-13 10-3-5-7-9-11-11Z" opacity=".55" />
+  </g>
+
+  <!-- земля -->
+  <path d="M0 880c200-38 360-26 520 12 190 46 380 44 560-4 180-48 360-40 520 10v102H0Z" fill="#060505" />
+  <path d="M0 930c230-26 390-10 560 22 170 32 360 28 540-8 180-36 340-30 500 4v52H0Z" fill="#040404" />
+
+  <!-- угли -->
+  <g fill="url(#emberGlow)">
+    <circle cx="210" cy="700" r="3" /><circle cx="260" cy="620" r="2" /><circle cx="340" cy="760" r="3.4" />
+    <circle cx="430" cy="540" r="2.2" /><circle cx="540" cy="690" r="2.6" /><circle cx="640" cy="600" r="1.8" />
+    <circle cx="760" cy="720" r="3" /><circle cx="830" cy="520" r="2" /><circle cx="930" cy="650" r="2.8" />
+    <circle cx="1010" cy="740" r="2.2" /><circle cx="1090" cy="560" r="3" /><circle cx="1180" cy="680" r="2" />
+    <circle cx="1260" cy="740" r="2.6" /><circle cx="1350" cy="600" r="1.8" /><circle cx="1450" cy="690" r="3.2" />
+    <circle cx="1530" cy="560" r="2" /><circle cx="480" cy="820" r="2.4" /><circle cx="980" cy="840" r="2.2" />
+  </g>
+
+  <rect width="1600" height="1000" filter="url(#grain)" opacity=".9" />
+  <rect width="1600" height="1000" fill="url(#vignette)" />
+</svg>

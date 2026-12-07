@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: poe2-death-ledger
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SIMULATE
+        value: "1"
+      - key: MAX_DEATHS
+        value: "8000"

@@ -1,0 +1,485 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  SESSION_COOKIE,
+  SESSION_MAX_AGE,
+  hashPassword,
+  hashToken,
+  newSession,
+  uid,
+  verifyPassword
+} from './src/auth.js';
+import {
+  addDeath,
+  cleanupSessions,
+  findUserByEmail,
+  findUserById,
+  findUserByUsername,
+  getDb,
+  publicUser,
+  save,
+  statsForUser
+} from './src/store.js';
+import { ACTS, CAUSE_TYPES, CLASSES, LOCATIONS } from './src/game-data.js';
+import { BOSSES, BOSS_BY_SLUG } from './src/bosses.js';
+import { bossDeathStats, buildStats, filterDeaths, presentDeath } from './src/stats.js';
+import { generateLiveDeath } from './src/seed.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 3000);
+const SIMULATE = process.env.SIMULATE !== '0';
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com data:",
+      "img-src 'self' data:",
+      "media-src 'self'",
+      "connect-src 'self'",
+      "frame-src https://vk.com https://*.vk.com",
+      "base-uri 'self'",
+      "form-action 'self'"
+    ].join('; ')
+  );
+  next();
+});
+
+app.use(express.json({ limit: '32kb' }));
+
+function parseCookies(header) {
+  const cookies = {};
+  if (!header) return cookies;
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=');
+    if (index === -1) continue;
+    const key = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+    if (key) cookies[key] = decodeURIComponent(value);
+  }
+  return cookies;
+}
+
+function isSecure(req) {
+  return req.secure || req.headers['x-forwarded-proto'] === 'https';
+}
+
+function setSessionCookie(req, res, token) {
+  const parts = [
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${SESSION_MAX_AGE}`
+  ];
+  if (isSecure(req)) parts.push('Secure');
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+function clearSessionCookie(req, res) {
+  const parts = [
+    `${SESSION_COOKIE}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0'
+  ];
+  if (isSecure(req)) parts.push('Secure');
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+function currentSession(req) {
+  const cookies = parseCookies(req.headers.cookie);
+  const token = cookies[SESSION_COOKIE];
+  if (!token) return null;
+  const key = hashToken(token);
+  const db = getDb();
+  const session = db.sessions[key];
+  if (!session) return null;
+  if (session.expiresAt < Date.now()) {
+    delete db.sessions[key];
+    save();
+    return null;
+  }
+  const user = findUserById(session.userId);
+  if (!user) {
+    delete db.sessions[key];
+    save();
+    return null;
+  }
+  return { key, session, user };
+}
+
+app.use((req, res, next) => {
+  req.current = currentSession(req);
+  req.user = req.current?.user || null;
+  next();
+});
+
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const originHost = new URL(origin).host;
+    return originHost === req.get('host');
+  } catch {
+    return false;
+  }
+}
+
+app.use('/api', (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !sameOrigin(req)) {
+    return res.status(403).json({ error: 'Запрос отклонён: неверный источник.' });
+  }
+  next();
+});
+
+const buckets = new Map();
+
+function rateLimit({ windowMs, max, keyPrefix = '' }) {
+  return (req, res, next) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const key = `${keyPrefix}:${ip}`;
+    const now = Date.now();
+    let bucket = buckets.get(key);
+    if (!bucket || bucket.resetAt < now) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      buckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > max) {
+      const retry = Math.ceil((bucket.resetAt - now) / 1000);
+      res.setHeader('Retry-After', retry);
+      return res.status(429).json({
+        error: `Слишком много попыток. Повторите через ${retry} сек.`
+      });
+    }
+    next();
+  };
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt < now) buckets.delete(key);
+  }
+  cleanupSessions(now);
+}, 60000).unref();
+
+const loginLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 12, keyPrefix: 'login' });
+const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 8, keyPrefix: 'register' });
+const deathLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, keyPrefix: 'death' });
+
+function clean(value, maxLength) {
+  return String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+}
+
+function validEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email) && email.length <= 120;
+}
+
+const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
+const CHARACTER_RE = /^[\p{L}\p{N}_'\- ]{2,24}$/u;
+
+// ---------- auth ----------
+
+app.post('/api/auth/register', registerLimiter, async (req, res, next) => {
+  try {
+    const username = clean(req.body?.username, 20);
+    const email = clean(req.body?.email, 120).toLowerCase();
+    const password = String(req.body?.password || '');
+
+    if (!USERNAME_RE.test(username)) {
+      return res.status(400).json({
+        error: 'Имя пользователя: 3–20 символов, только латиница, цифры и подчёркивание.'
+      });
+    }
+    if (!validEmail(email)) {
+      return res.status(400).json({ error: 'Укажите корректный адрес электронной почты.' });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ error: 'Пароль должен содержать минимум 8 символов.' });
+    }
+    if (password.length > 72) {
+      return res.status(400).json({ error: 'Пароль слишком длинный (максимум 72 символа).' });
+    }
+    if (findUserByUsername(username)) {
+      return res.status(409).json({ error: 'Это имя уже занято.' });
+    }
+    if (findUserByEmail(email)) {
+      return res.status(409).json({ error: 'Аккаунт с такой почтой уже существует.' });
+    }
+
+    const now = new Date().toISOString();
+    const user = {
+      id: uid('usr_'),
+      username,
+      usernameLower: username.toLowerCase(),
+      email,
+      emailLower: email,
+      passwordHash: await hashPassword(password),
+      createdAt: now,
+      lastLoginAt: now
+    };
+
+    const db = getDb();
+    db.users.push(user);
+    const session = newSession();
+    db.sessions[session.key] = { userId: user.id, expiresAt: session.expiresAt, createdAt: now };
+    save();
+    setSessionCookie(req, res, session.token);
+
+    res.status(201).json({ user: publicUser(user) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/auth/login', loginLimiter, async (req, res, next) => {
+  try {
+    const identifier = clean(req.body?.identifier, 120);
+    const password = String(req.body?.password || '');
+    if (!identifier || !password) {
+      return res.status(400).json({ error: 'Введите логин и пароль.' });
+    }
+
+    const user =
+      findUserByUsername(identifier) ||
+      findUserByEmail(identifier) ||
+      null;
+
+    if (!user) {
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      return res.status(401).json({ error: 'Неверный логин или пароль.' });
+    }
+
+    const ok = await verifyPassword(password, user.passwordHash);
+    if (!ok) {
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      return res.status(401).json({ error: 'Неверный логин или пароль.' });
+    }
+
+    const db = getDb();
+    const session = newSession();
+    db.sessions[session.key] = {
+      userId: user.id,
+      expiresAt: session.expiresAt,
+      createdAt: new Date().toISOString()
+    };
+    user.lastLoginAt = new Date().toISOString();
+    if (req.current?.key) delete db.sessions[req.current.key];
+    save();
+    setSessionCookie(req, res, session.token);
+    res.json({ user: publicUser(user) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const db = getDb();
+  if (req.current?.key) {
+    delete db.sessions[req.current.key];
+    save();
+  }
+  clearSessionCookie(req, res);
+  res.json({ ok: true });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  res.json({ user: publicUser(req.user) });
+});
+
+// ---------- stats ----------
+
+app.get('/api/stats', (req, res) => {
+  res.json(buildStats(getDb().deaths));
+});
+
+app.get('/api/deaths', (req, res) => {
+  res.json(filterDeaths(getDb().deaths, req.query));
+});
+
+app.get('/api/me/deaths', (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+  const deaths = getDb()
+    .deaths.filter((death) => death.userId === req.user.id)
+    .map(presentDeath);
+  res.json({ deaths, stats: statsForUser(req.user.id) });
+});
+
+app.post('/api/deaths', deathLimiter, (req, res) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Войдите, чтобы добавить запись в летопись.' });
+  }
+
+  const character = clean(req.body?.character, 24);
+  const classId = clean(req.body?.class, 32);
+  const level = Number(req.body?.level);
+  const locationName = clean(req.body?.location, 60);
+  const causeType = clean(req.body?.causeType, 20);
+  const cause = clean(req.body?.cause, 80);
+  const killer = clean(req.body?.killer, 60);
+  const note = clean(req.body?.note, 240);
+
+  if (!CHARACTER_RE.test(character)) {
+    return res.status(400).json({
+      error: 'Имя персонажа: 2–24 символа (буквы, цифры, пробел, дефис, апостроф).'
+    });
+  }
+  if (!CLASSES.some((item) => item.id === classId)) {
+    return res.status(400).json({ error: 'Выберите класс персонажа.' });
+  }
+  if (!Number.isInteger(level) || level < 1 || level > 100) {
+    return res.status(400).json({ error: 'Уровень должен быть от 1 до 100.' });
+  }
+  const location = LOCATIONS.find((item) => item.name === locationName);
+  if (!location) {
+    return res.status(400).json({ error: 'Выберите локацию из списка.' });
+  }
+  if (!CAUSE_TYPES[causeType]) {
+    return res.status(400).json({ error: 'Выберите тип причины смерти.' });
+  }
+  if (cause.length < 2) {
+    return res.status(400).json({ error: 'Опишите причину смерти (минимум 2 символа).' });
+  }
+  if (killer.length < 2) {
+    return res.status(400).json({ error: 'Укажите, кто или что стало источником смерти.' });
+  }
+
+  const now = Date.now();
+  const reportCount = getDb().deaths.filter(
+    (death) => death.userId === req.user.id && now - new Date(death.createdAt).getTime() < 3600000
+  ).length;
+  if (reportCount >= 25) {
+    return res.status(429).json({ error: 'Слишком много записей за час. Дайте летописи остыть.' });
+  }
+
+  const death = {
+    id: uid('dth_'),
+    character,
+    class: classId,
+    level,
+    act: location.act,
+    location: location.name,
+    causeType,
+    cause,
+    killer,
+    note,
+    userId: req.user.id,
+    createdAt: new Date(now).toISOString()
+  };
+
+  addDeath(death);
+  res.status(201).json({ death: presentDeath(death) });
+});
+
+// ---------- wiki ----------
+
+function bossesWithStats() {
+  const deaths = getDb().deaths;
+  const stats = bossDeathStats(deaths);
+  return BOSSES.map((boss) => ({
+    ...boss,
+    stats: stats[boss.slug] || { deaths: 0, share: 0 }
+  }));
+}
+
+app.get('/api/bosses', (req, res) => {
+  res.json({ bosses: bossesWithStats() });
+});
+
+app.get('/api/bosses/:slug', (req, res) => {
+  const boss = bossesWithStats().find((item) => item.slug === req.params.slug);
+  if (!boss) return res.status(404).json({ error: 'Босс не найден.' });
+  res.json({ boss });
+});
+
+app.get('/api/meta', (req, res) => {
+  res.json({
+    classes: CLASSES,
+    acts: ACTS,
+    causes: Object.values(CAUSE_TYPES),
+    locations: LOCATIONS,
+    simulate: SIMULATE,
+    version: '1.0.0',
+    generatedAt: new Date().toISOString()
+  });
+});
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, uptime: Math.round(process.uptime()), deaths: getDb().deaths.length });
+});
+
+// ---------- static ----------
+
+const publicDir = path.join(__dirname, 'public');
+app.use(
+  express.static(publicDir, {
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      }
+    }
+  })
+);
+
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  res.sendFile(path.join(publicDir, 'index.html'));
+});
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Метод API не найден.' });
+});
+
+app.use((error, req, res, next) => {
+  console.error('[server]', error);
+  if (res.headersSent) return next(error);
+  res.status(500).json({ error: 'Внутренняя ошибка сервера.' });
+});
+
+const server = app.listen(PORT, () => {
+  console.log(`✦ Death Ledger запущен на http://localhost:${PORT}`);
+  console.log(`  записей в летописи: ${getDb().deaths.length}`);
+  console.log(`  симуляция глобальных смертей: ${SIMULATE ? 'вкл' : 'выкл'}`);
+});
+
+if (SIMULATE) {
+  const tick = () => {
+    const delay = 22000 + Math.random() * 26000;
+    setTimeout(() => {
+      try {
+        addDeath(generateLiveDeath());
+      } catch (error) {
+        console.error('[simulate]', error);
+      }
+      tick();
+    }, delay).unref();
+  };
+  tick();
+}
+
+function shutdown() {
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 4000).unref();
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

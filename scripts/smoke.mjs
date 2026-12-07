@@ -1,0 +1,142 @@
+const BASE = process.env.BASE_URL || 'http://localhost:3000';
+
+let cookie = '';
+let failures = 0;
+
+function check(name, condition, extra = '') {
+  if (condition) {
+    console.log(`✓ ${name}`);
+  } else {
+    failures += 1;
+    console.log(`✗ ${name}${extra ? ` — ${extra}` : ''}`);
+  }
+}
+
+async function call(path, options = {}) {
+  const headers = { Accept: 'application/json', ...(options.headers || {}) };
+  if (options.body) headers['Content-Type'] = 'application/json';
+  if (cookie) headers.Cookie = cookie;
+  const response = await fetch(`${BASE}${path}`, {
+    ...options,
+    headers,
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  const setCookie = response.headers.get('set-cookie');
+  if (setCookie) cookie = setCookie.split(';')[0];
+  const text = await response.text();
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = text;
+  }
+  return { status: response.status, data, headers: response.headers };
+}
+
+const suffix = Date.now().toString(36).slice(-6);
+const username = `Exile_${suffix}`;
+const email = `exile_${suffix}@example.com`;
+const password = 'Wraeclast_77';
+
+console.log(`\nSmoke test against ${BASE}\n`);
+
+const health = await call('/api/health');
+check('health', health.status === 200 && health.data.ok);
+
+const meta = await call('/api/meta');
+check('meta: classes', meta.data.classes.length === 8);
+check('meta: causes', meta.data.causes.length === 5);
+check('meta: locations', meta.data.locations.length > 30);
+
+const statsBefore = await call('/api/stats');
+check('stats: total > 0', statsBefore.data.total > 0);
+check('stats: timeline 14', statsBefore.data.timeline.length === 14);
+check('stats: byCause 5', statsBefore.data.byCause.length === 5);
+
+const bosses = await call('/api/bosses');
+check('bosses: list', bosses.data.bosses.length >= 10);
+check('bosses: vulnerabilities', bosses.data.bosses.some((boss) => boss.vulnerabilities.length));
+
+const page = await call('/api/deaths?limit=6&page=1');
+check('deaths: page', page.data.items.length === 6 && page.data.pages > 1);
+check('deaths: presented', Boolean(page.data.items[0].className && page.data.items[0].causeLabel));
+
+const register = await call('/api/auth/register', {
+  method: 'POST',
+  body: { username, email, password }
+});
+check('register', register.status === 201, JSON.stringify(register.data));
+check('register: cookie', Boolean(cookie));
+check('register: user', register.data.user?.username === username);
+
+const me = await call('/api/auth/me');
+check('me', me.data.user?.username === username);
+
+const duplicate = await call('/api/auth/register', {
+  method: 'POST',
+  body: { username, email: `other_${suffix}@example.com`, password }
+});
+check('register: duplicate rejected', duplicate.status === 409);
+
+const report = await call('/api/deaths', {
+  method: 'POST',
+  body: {
+    character: 'Smoke_Tester',
+    class: 'witch',
+    level: 42,
+    location: 'Ogham Manor',
+    causeType: 'boss',
+    cause: 'Кровавая луна',
+    killer: 'Count Geonor',
+    note: 'Проверка летописи'
+  }
+});
+check('report death', report.status === 201, JSON.stringify(report.data));
+check('report: act derived', report.data.death?.act === 1);
+check('report: reported flag', report.data.death?.reported === true);
+
+const mine = await call('/api/me/deaths');
+check('my deaths', mine.data.deaths.length === 1 && mine.data.deaths[0].character === 'Smoke_Tester');
+
+const statsAfter = await call('/api/stats');
+check('stats increased', statsAfter.data.total === statsBefore.data.total + 1);
+
+const filtered = await call('/api/deaths?q=Smoke_Tester');
+check('search finds report', filtered.data.total === 1);
+
+const invalid = await call('/api/deaths', {
+  method: 'POST',
+  body: {
+    character: 'X',
+    class: 'nope',
+    level: 999,
+    location: 'Nowhere',
+    causeType: 'boss',
+    cause: '',
+    killer: ''
+  }
+});
+check('report: invalid rejected', invalid.status === 400);
+
+const logout = await call('/api/auth/logout', { method: 'POST', body: {} });
+check('logout', logout.status === 200);
+const meAfter = await call('/api/auth/me');
+check('me after logout', meAfter.data.user === null);
+
+const login = await call('/api/auth/login', {
+  method: 'POST',
+  body: { identifier: username, password }
+});
+check('login', login.status === 200 && login.data.user.username === username);
+
+const badLogin = await call('/api/auth/login', {
+  method: 'POST',
+  body: { identifier: username, password: 'wrong-password' }
+});
+check('login: wrong password rejected', badLogin.status === 401);
+
+const boss = await call(`/api/bosses/${encodeURIComponent('count-geonor')}`);
+check('boss detail', boss.status === 200 && boss.data.boss.slug === 'count-geonor');
+
+console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`}\n`);
+process.exit(failures === 0 ? 0 : 1);

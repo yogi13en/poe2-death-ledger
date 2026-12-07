@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Death Ledger — глобальная летопись смертей Path of Exile 2</title>
+  <meta name="description" content="Глобальная статистика смертей персонажей Path of Exile 2: причины, локации, боссы. Вики уязвимостей боссов, регистрация и VK Music плеер." />
+  <meta name="theme-color" content="#080706" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="page-noise" aria-hidden="true"></div>
+  <canvas id="embers" aria-hidden="true"></canvas>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-skull" viewBox="0 0 24 24">
+      <path d="M12 3c-4.4 0-7.5 3.1-7.5 7.2 0 2.6 1.2 4.3 2.6 5.4.7.6 1.1 1.2 1.1 2.1V19c0 .9.7 1.6 1.6 1.6h1.1V17h2.2v3.6h1.1c.9 0 1.6-.7 1.6-1.6v-1.3c0-.9.4-1.5 1.1-2.1 1.4-1.1 2.6-2.8 2.6-5.4C19.5 6.1 16.4 3 12 3Z" />
+      <circle cx="9" cy="10.5" r="1.6" />
+      <circle cx="15" cy="10.5" r="1.6" />
+      <path d="M10.6 14.2 12 13l1.4 1.2" />
+    </symbol>
+    <symbol id="i-sword" viewBox="0 0 24 24">
+      <path d="m14.5 3.5 6 6-8.8 8.8-3.1.6.6-3.1 8.8-8.8Z" />
+      <path d="m5.5 14.5 4 4M5 19l-2 2 3.5.5L9 19" />
+      <path d="m13 6 5 5" />
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3 5 6v5.2c0 4.4 2.7 7.9 7 9.8 4.3-1.9 7-5.4 7-9.8V6l-7-3Z" />
+      <path d="m9 12 2.2 2.2L15.5 10" />
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24">
+      <path d="M12 21s6-5.1 6-10a6 6 0 1 0-12 0c0 4.9 6 10 6 10Z" />
+      <circle cx="12" cy="11" r="2.2" />
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7v5.3l3.4 2" />
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8.5 5.5v13l10-6.5-10-6.5Z" fill="currentColor" stroke="none" />
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <path d="M8 5.5v13M16 5.5v13" stroke-width="2.6" />
+    </symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24">
+      <path d="M19 5.5v13L9 12l10-6.5Z" fill="currentColor" stroke="none" />
+      <path d="M5.5 5.5v13" stroke-width="2.2" />
+    </symbol>
+    <symbol id="i-next" viewBox="0 0 24 24">
+      <path d="M5 5.5v13L15 12 5 5.5Z" fill="currentColor" stroke="none" />
+      <path d="M18.5 5.5v13" stroke-width="2.2" />
+    </symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24">
+      <path d="M4 9.5h3.2L12 5.8v12.4l-4.8-3.7H4V9.5Z" />
+      <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.7a7.4 7.4 0 0 1 0 10.6" />
+    </symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24">
+      <path d="M4 9.5h3.2L12 5.8v12.4l-4.8-3.7H4V9.5Z" />
+      <path d="m16 9.5 5 5M21 9.5l-5 5" />
+    </symbol>
+    <symbol id="i-list" viewBox="0 0 24 24">
+      <path d="M4 6.5h12M4 11.5h12M4 16.5h8" />
+      <circle cx="18.5" cy="16" r="2.2" />
+      <path d="M20.7 16V8.3l-3 .8" />
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18" />
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8.5" r="3.7" />
+      <path d="M4.8 20c.6-3.6 3.4-5.7 7.2-5.7s6.6 2.1 7.2 5.7" />
+    </symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24">
+      <path d="M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14" />
+      <path d="M17 8.5 20.5 12 17 15.5M10 12h10" />
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14" />
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M4 12h15M14 6.5 19.5 12 14 17.5" />
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m9 5.5 6.5 6.5L9 18.5" />
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24">
+      <path d="m3.5 8 4.2 3.4L12 5l4.3 6.4L20.5 8l-1.4 9H4.9L3.5 8Z" />
+      <path d="M5.5 20h13" />
+    </symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24">
+      <path d="M12 3.8 21 20H3L12 3.8Z" />
+      <path d="M12 9v4.8M12 17.1v.1" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m4.5 12.5 4.7 4.7L19.5 6.8" />
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24">
+      <path d="M12 2.5c.7 5.4 3.6 8.3 9 9-5.4.7-8.3 3.6-9 9-.7-5.4-3.6-8.3-9-9 5.4-.7 8.3-3.6 9-9Z" />
+    </symbol>
+    <symbol id="i-vk" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12.8 17.2c-5.1 0-8.3-3.6-8.4-9.6h2.6c.1 4.4 2.1 6.3 3.6 6.7V7.6h2.5v3.9c1.5-.2 3-1.8 3.5-3.9h2.5c-.4 2.5-1.9 4.1-3 4.8 1.1.6 2.8 2 3.5 4.8h-2.7c-.5-1.8-1.9-3.3-3.8-3.5v3.5h-.3Z" />
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24">
+      <path d="M13.5 4.5H20V11M20 4.5 10.5 14" />
+      <path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
+    </symbol>
+  </svg>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#/" aria-label="Death Ledger — на главную">
+        <span class="brand-sigil" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <defs>
+              <linearGradient id="brand-gold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f0dcaa" />
+                <stop offset=".55" stop-color="#c8a96a" />
+                <stop offset="1" stop-color="#7d6134" />
+              </linearGradient>
+            </defs>
+            <path d="M32 3 58 17v30L32 61 6 47V17L32 3Z" fill="#0b0907" stroke="url(#brand-gold)" stroke-width="1.4" />
+            <path d="M32 10 51 20.5v23L32 54 13 43.5v-23L32 10Z" fill="none" stroke="url(#brand-gold)" stroke-width=".8" opacity=".55" />
+            <path d="M32 17v30M24 24l16 16M40 24 24 40" stroke="url(#brand-gold)" stroke-width="1.1" opacity=".85" />
+            <circle cx="32" cy="32" r="7.2" fill="#0b0907" stroke="url(#brand-gold)" stroke-width="1.2" />
+            <path d="M32 27.5v9M28.5 32h7" stroke="#e8d3a1" stroke-width="1.2" />
+            <circle cx="32" cy="32" r="1.6" fill="#e8d3a1" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-eyebrow">Path of Exile II</span>
+          <span class="brand-title">Death Ledger</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Основная навигация">
+        <a href="#/" data-nav="home">Главная</a>
+        <a href="#/stats" data-nav="stats">Статистика</a>
+        <a href="#/wiki" data-nav="wiki">Вики боссов</a>
+      </nav>
+
+      <div class="header-actions" id="header-actions"></div>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Открыть меню" aria-expanded="false">
+        <svg class="icon"><use href="#i-menu" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="view" class="view" tabindex="-1"></main>
+
+  <footer class="site-footer" id="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand brand--small" href="#/">
+          <span class="brand-sigil" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <path d="M32 3 58 17v30L32 61 6 47V17L32 3Z" fill="#0b0907" stroke="#c8a96a" stroke-width="1.4" />
+              <path d="M32 17v30M24 24l16 16M40 24 24 40" stroke="#c8a96a" stroke-width="1" opacity=".8" />
+              <circle cx="32" cy="32" r="7.2" fill="#0b0907" stroke="#c8a96a" stroke-width="1.2" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-eyebrow">Path of Exile II</span>
+            <span class="brand-title">Death Ledger</span>
+          </span>
+        </a>
+        <p>Глобальная летопись смертей, архив уязвимостей боссов и музыка для долгих забегов. Сделано сообществом изгнанников.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Разделы</h4>
+        <a href="#/stats">Статистика смертей</a>
+        <a href="#/wiki">Вики боссов</a>
+        <a href="#/account">Личная летопись</a>
+      </div>
+      <div class="footer-col">
+        <h4>О проекте</h4>
+        <p>Данные статистики собираются сообществом и дополняются вручную. Это фанатский проект, не связанный с Grinding Gear Games.</p>
+        <p class="footer-note">Path of Exile 2 — торговая марка Grinding Gear Games.</p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 Death Ledger. Exile's work is never done.</span>
+      <span class="footer-sigil" aria-hidden="true">✦</span>
+      <span>VK Music player · fan-made</span>
+    </div>
+  </footer>
+
+  <div id="player-root"></div>
+  <dialog id="modal" class="modal">
+    <div class="modal-card ornate" id="modal-card"></div>
+  </dialog>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
