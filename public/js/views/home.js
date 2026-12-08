@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { app, loadBosses, isAuthed } from '../state.js';
+import { app, ensureMeta, loadBosses, isAuthed } from '../state.js';
 import {
   esc,
   fmt,
@@ -73,9 +73,10 @@ function locationRow(item, index) {
 }
 
 export async function homeView() {
-  const [stats] = await Promise.all([api.stats(), loadBosses()]);
+  const [stats, , meta] = await Promise.all([api.stats(), loadBosses(), ensureMeta()]);
   app.stats = stats;
   app.statsAt = Date.now();
+  const simulate = Boolean(meta.simulate);
 
   const topBosses = stats.topBosses.length
     ? stats.topBosses
@@ -111,15 +112,14 @@ export async function homeView() {
             <a class="btn btn-ghost" href="#/wiki">${icon('shield')} Уязвимости боссов</a>
           </div>
           <div class="hero-note">
-            <span class="live-dot"></span>
-            Летопись пополняется в реальном времени · ${fmt(stats.total)} записей
+            ${simulate ? '<span class="live-dot"></span> Летопись пополняется в реальном времени' : 'Архив летописи · записи сообщества'} · ${fmt(stats.total)} записей
           </div>
         </div>
 
         <aside class="hero-feed panel ornate" aria-label="Последние смерти">
           <div class="panel-head">
             <div class="panel-title">${icon('skull')} Последние смерти</div>
-            <span class="badge badge--live"><span class="live-dot"></span> live</span>
+            ${simulate ? '<span class="badge badge--live"><span class="live-dot"></span> live</span>' : '<span class="badge badge--muted">архив</span>'}
           </div>
           <div class="feed-list" id="home-feed">${feedDeaths.map(feedItem).join('')}</div>
           <a class="feed-footer" href="#/stats">Открыть полный архив ${icon('arrow', 'icon--sm')}</a>

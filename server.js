@@ -28,7 +28,7 @@ import { generateLiveDeath } from './src/seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
-const SIMULATE = process.env.SIMULATE !== '0';
+const SIMULATE = process.env.SIMULATE === '1';
 
 const app = express();
 app.disable('x-powered-by');
@@ -49,7 +49,6 @@ app.use((req, res, next) => {
       "img-src 'self' data:",
       "media-src 'self'",
       "connect-src 'self'",
-      "frame-src https://vk.com https://*.vk.com",
       "base-uri 'self'",
       "form-action 'self'"
     ].join('; ')

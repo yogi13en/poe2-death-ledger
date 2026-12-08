@@ -2,13 +2,12 @@
   "name": "poe2-death-ledger",
   "version": "1.0.0",
   "private": true,
-  "description": "Path of Exile 2 — глобальная летопись смертей, вики боссов и VK Music плеер",
+  "description": "Path of Exile 2 — глобальная летопись смертей и вики уязвимостей боссов",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "audio": "node scripts/generate-audio.js",
     "seed": "node scripts/seed.js",
     "smoke": "node scripts/smoke.mjs"
   },

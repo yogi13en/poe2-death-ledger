@@ -268,7 +268,7 @@ export async function statsView({ query } = {}) {
       <div class="container">
         <div class="summary-grid">
           ${summaryCard('skull', stats.total, 'всего смертей', 'глобальная летопись')}
-          ${summaryCard('clock', stats.today, 'за 24 часа', 'живой поток записей')}
+          ${summaryCard('clock', stats.today, 'за 24 часа', meta.simulate ? 'живой поток записей' : 'новые записи')}
           ${summaryCard('crown', stats.topBoss?.count || 0, 'у самого опасного', topBoss ? esc(topBoss.name) : 'пока нет данных')}
           ${summaryCard('shield', stats.avgLevel, 'средний уровень', 'павших изгнанников')}
           ${summaryCard('user', stats.uniqueCharacters, 'уникальных имён', `за неделю: ${fmt(stats.week)}`) }

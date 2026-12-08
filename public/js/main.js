@@ -2,7 +2,6 @@ import { api } from './api.js';
 import { app, ensureMe, setMe } from './state.js';
 import { esc, icon, pageLoader, initReveals, animateCounters, toast, closeModal } from './ui.js';
 import { initEmbers } from './ambient.js';
-import { initPlayer } from './player.js';
 import { homeView } from './views/home.js';
 import { statsView } from './views/stats.js';
 import { wikiView } from './views/wiki.js';
@@ -208,7 +207,6 @@ window.addEventListener('hashchange', renderRoute);
 async function boot() {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   initEmbers();
-  initPlayer();
   setupNav();
   setupModal();
 
