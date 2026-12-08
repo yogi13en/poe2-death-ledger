@@ -10,7 +10,8 @@ import {
   openDeathModal,
   initReveals,
   animateCounters,
-  actName
+  actName,
+  emptyState
 } from '../ui.js';
 
 function bossAccent(name) {
@@ -89,6 +90,14 @@ export async function homeView() {
   const topKillers = stats.topKillers.slice(0, 5);
   const topLocations = stats.topLocations.slice(0, 7);
   const ctaHref = isAuthed() ? '#/account' : '#/register';
+  const tickerBlock = tickerDeaths.length
+    ? `<div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        ${tickerHalf}
+        ${tickerHalf}
+      </div>
+    </div>`
+    : '';
 
   const html = `
     <section class="hero">
@@ -121,7 +130,7 @@ export async function homeView() {
             <div class="panel-title">${icon('skull')} Последние смерти</div>
             ${simulate ? '<span class="badge badge--live"><span class="live-dot"></span> live</span>' : '<span class="badge badge--muted">архив</span>'}
           </div>
-          <div class="feed-list" id="home-feed">${feedDeaths.map(feedItem).join('')}</div>
+          <div class="feed-list" id="home-feed">${feedDeaths.length ? feedDeaths.map(feedItem).join('') : emptyState('Пока нет записей', 'Запишите первую смерть — и летопись начнётся с вас.', 'skull')}</div>
           <a class="feed-footer" href="#/stats">Открыть полный архив ${icon('arrow', 'icon--sm')}</a>
         </aside>
       </div>
@@ -146,12 +155,7 @@ export async function homeView() {
       </div>
     </section>
 
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker-track">
-        ${tickerHalf}
-        ${tickerHalf}
-      </div>
-    </div>
+    ${tickerBlock}
 
     <section class="section">
       <div class="container">
@@ -180,7 +184,7 @@ export async function homeView() {
             <a class="panel-link" href="#/wiki">Все досье →</a>
           </div>
           <div class="killer-list">
-            ${topBosses.map((item, index) => killerRow(item, index, maxKill)).join('')}
+            ${topBosses.length ? topBosses.map((item, index) => killerRow(item, index, maxKill)).join('') : emptyState('Пока нет данных', 'Смертей ещё нет, поэтому рейтинг пуст.', 'crown')}
           </div>
           <div style="padding:14px 22px;border-top:1px solid rgba(200,169,106,.08)">
             <a class="link-arrow" href="#/stats">Все убийцы ${icon('arrow', 'icon--sm')}</a>
@@ -193,7 +197,7 @@ export async function homeView() {
             <a class="panel-link" href="#/stats">Фильтры →</a>
           </div>
           <div class="loc-list">
-            ${topLocations.map(locationRow).join('')}
+            ${topLocations.length ? topLocations.map(locationRow).join('') : emptyState('Пока нет данных', 'География появится после первых записей.', 'pin')}
           </div>
           <div style="padding:14px 22px;border-top:1px solid rgba(200,169,106,.08)">
             <span class="panel-link">${fmt(stats.byAct.reduce((sum, act) => sum + act.count, 0))} смертей нанесено на карту</span>
@@ -213,14 +217,18 @@ export async function homeView() {
           <a class="link-arrow" href="#/wiki">Вся вики ${icon('arrow', 'icon--sm')}</a>
         </div>
         <div class="chips reveal" style="gap:10px">
-          ${topKillers
-            .map(
-              (killer) =>
-                `<a class="chip" href="${killer.bossSlug ? `#/wiki/${esc(killer.bossSlug)}` : '#/stats'}">
+          ${
+            topKillers.length
+              ? topKillers
+                  .map(
+                    (killer) =>
+                      `<a class="chip" href="${killer.bossSlug ? `#/wiki/${esc(killer.bossSlug)}` : '#/stats'}">
                   ${icon('skull', 'icon--sm')} ${esc(killer.name)} <span class="count">${fmt(killer.count)}</span>
                 </a>`
-            )
-            .join('')}
+                  )
+                  .join('')
+              : '<span class="panel-link">Пока нет записей — добавьте первую.</span>'
+          }
         </div>
       </div>
     </section>

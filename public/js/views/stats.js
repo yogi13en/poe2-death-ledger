@@ -106,6 +106,7 @@ function legendRow(cause) {
 }
 
 function killerRows(killers, bosses) {
+  if (!killers.length) return emptyState('Пока нет данных', 'Добавьте первую запись, чтобы увидеть рейтинг убийц.', 'crown');
   const max = killers[0]?.count || 1;
   return killers
     .slice(0, 8)
@@ -133,6 +134,7 @@ function killerRows(killers, bosses) {
 }
 
 function locationRows(locations) {
+  if (!locations.length) return emptyState('Пока нет данных', 'География смертей появится после первых записей.', 'pin');
   return locations
     .map(
       (item) => `<div class="loc-row">

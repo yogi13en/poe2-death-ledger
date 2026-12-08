@@ -203,6 +203,24 @@ export function generateLiveDeath(now = Date.now()) {
   return createDeath(Math.random, now - Math.random() * 120000, id);
 }
 
+export function createEmptyDatabase() {
+  const now = Date.now();
+  return {
+    version: 1,
+    seedVersion: SEED_VERSION,
+    seededAt: new Date(now).toISOString(),
+    users: [],
+    sessions: {},
+    deaths: [],
+    meta: {
+      totalSeedDeaths: 0,
+      classes: CLASSES.length,
+      acts: ACTS.length,
+      causeTypes: Object.keys(CAUSE_TYPES).length
+    }
+  };
+}
+
 export function createSeedDatabase() {
   const now = Date.now();
   return {

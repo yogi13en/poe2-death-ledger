@@ -9,6 +9,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node scripts/seed.js",
+    "purge-demo": "node scripts/purge-demo.js",
     "smoke": "node scripts/smoke.mjs"
   },
   "engines": {

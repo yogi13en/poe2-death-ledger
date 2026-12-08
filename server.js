@@ -18,6 +18,7 @@ import {
   findUserByUsername,
   getDb,
   publicUser,
+  purgeDemoDeaths,
   save,
   statsForUser
 } from './src/store.js';
@@ -454,6 +455,11 @@ app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   res.status(500).json({ error: 'Внутренняя ошибка сервера.' });
 });
+
+if (process.env.PURGE_DEMO === '1') {
+  const removed = purgeDemoDeaths();
+  console.log(`  удалено демо-записей: ${removed}`);
+}
 
 const server = app.listen(PORT, () => {
   console.log(`✦ Death Ledger запущен на http://localhost:${PORT}`);

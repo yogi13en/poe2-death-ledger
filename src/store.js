@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSeedDatabase, SEED_VERSION } from './seed.js';
+import { createEmptyDatabase, SEED_VERSION } from './seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR
@@ -12,7 +12,7 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const MAX_DEATHS = Number(process.env.MAX_DEATHS || 8000);
 
 function emptyDb() {
-  return createSeedDatabase();
+  return createEmptyDatabase();
 }
 
 function ensureDir() {
@@ -99,6 +99,21 @@ export function addDeath(death) {
   }
   save();
   return death;
+}
+
+export function isDemoDeath(death) {
+  return Boolean(death) && death.userId == null && String(death.id || '').startsWith('seed_');
+}
+
+export function purgeDemoDeaths() {
+  const before = db.deaths.length;
+  db.deaths = db.deaths.filter((death) => !isDemoDeath(death));
+  const removed = before - db.deaths.length;
+  if (removed > 0) {
+    db.meta = { ...db.meta, totalSeedDeaths: 0 };
+    saveNow();
+  }
+  return removed;
 }
 
 export function findUserByUsername(username) {
