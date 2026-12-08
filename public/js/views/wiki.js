@@ -1,5 +1,6 @@
 import { ensureMeta, loadBosses } from '../state.js';
 import { esc, fmt, icon, sigil, skulls, emptyState } from '../ui.js';
+import { bossArt, ART_CREDIT } from '../boss-art.js';
 
 function vulnChips(boss) {
   if (!boss.vulnerabilities?.length) {
@@ -22,13 +23,19 @@ function vulnChips(boss) {
 }
 
 function bossCard(boss) {
+  const art = bossArt(boss.slug);
   return `<article class="boss-card" style="--accent:${boss.accent}" data-boss-card data-act="${boss.act}" data-search="${esc(
     `${boss.name} ${boss.epithet} ${boss.location} ${boss.intro} ${boss.kind} ${boss.vulnerabilities.map((v) => v.label).join(' ')}`.toLowerCase()
   )}">
-    <div class="boss-card-art">
+    <div class="boss-card-art${art ? ' has-art' : ''}">
+      ${
+        art
+          ? `<img class="boss-card-img" src="${art}" alt="Изображение босса ${esc(boss.name)}" loading="lazy" decoding="async" width="300" height="400" />`
+          : ''
+      }
       <span class="badge boss-act">Акт ${boss.act} · ${esc(boss.kind)}</span>
       <span class="boss-diff" title="Сложность ${boss.difficulty} из 5">${skulls(boss.difficulty)}</span>
-      <span class="boss-card-sigil">${sigil(boss.slug, boss.accent)}</span>
+      ${art ? '' : `<span class="boss-card-sigil">${sigil(boss.slug, boss.accent)}</span>`}
     </div>
     <div class="boss-card-body">
       <h3 class="boss-name"><a href="#/wiki/${esc(boss.slug)}">${esc(boss.name)}</a></h3>
@@ -109,6 +116,7 @@ export async function wikiView() {
 
         <div class="wiki-grid" id="wiki-grid">${sorted.map(bossCard).join('')}</div>
         <div id="wiki-empty" hidden>${emptyState('Ничего не найдено', 'Попробуйте другое имя, локацию или стихию.', 'search')}</div>
+        <p class="art-credit">${ART_CREDIT}</p>
       </div>
     </section>
   `;

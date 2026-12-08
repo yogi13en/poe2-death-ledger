@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { loadBosses } from '../state.js';
 import { esc, fmt, icon, sigil, skulls, dangerDots, actName, emptyState } from '../ui.js';
+import { bossArt, ART_CREDIT } from '../boss-art.js';
 
 const EL_COLORS = {
   fire: '#e07a3e',
@@ -110,6 +111,7 @@ export async function bossView({ params }) {
   const [data, bosses] = await Promise.all([api.boss(params.slug), loadBosses()]);
   const boss = data.boss;
   if (!boss) return notFound();
+  const art = bossArt(boss.slug);
 
   const sorted = [...bosses].sort((a, b) => a.act - b.act || b.difficulty - a.difficulty || a.name.localeCompare(b.name));
   const index = sorted.findIndex((item) => item.slug === boss.slug);
@@ -128,7 +130,11 @@ export async function bossView({ params }) {
           </div>
 
           <div class="boss-hero-inner">
-            <div class="boss-sigil">${sigil(boss.slug, boss.accent)}</div>
+            ${
+              art
+                ? `<figure class="boss-portrait"><img src="${art}" alt="Изображение босса ${esc(boss.name)}" width="300" height="400" /></figure>`
+                : `<div class="boss-sigil">${sigil(boss.slug, boss.accent)}</div>`
+            }
             <div class="boss-titles">
               <div class="eyebrow">Акт ${boss.act} · ${esc(boss.kind)} · ${esc(boss.location)}</div>
               <h1>${esc(boss.name)}</h1>
@@ -233,6 +239,10 @@ export async function bossView({ params }) {
 
           <a class="btn btn-dark btn-sm btn-block" href="#/wiki">${icon('arrow')} Все досье</a>
         </aside>
+      </div>
+
+      <div class="container">
+        <p class="art-credit">${ART_CREDIT}</p>
       </div>
     </div>
   `;

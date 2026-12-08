@@ -2456,7 +2456,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 170px;
+  height: 200px;
   overflow: hidden;
   border-bottom: 1px solid rgba(200, 169, 106, 0.1);
   background:
@@ -2464,7 +2464,11 @@ button {
     linear-gradient(180deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.4));
 }
 
-.boss-card-art::before {
+.boss-card-art.has-art {
+  background: #0a0807;
+}
+
+.boss-card-art:not(.has-art)::before {
   content: '';
   position: absolute;
   inset: 14px;
@@ -2472,12 +2476,46 @@ button {
   border-radius: 50%;
 }
 
-.boss-card-art::after {
+.boss-card-art:not(.has-art)::after {
   content: '';
   position: absolute;
   inset: 30px;
   border: 1px dashed rgba(200, 169, 106, 0.08);
   border-radius: 50%;
+}
+
+.boss-card-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  filter: saturate(0.92) brightness(0.92) contrast(1.02);
+  transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), filter 0.35s ease;
+}
+
+.boss-card:hover .boss-card-img {
+  transform: scale(1.045);
+  filter: saturate(1) brightness(1) contrast(1.02);
+}
+
+.boss-card-art.has-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 5, 4, 0.72) 0%,
+    rgba(6, 5, 4, 0.16) 28%,
+    rgba(6, 5, 4, 0.08) 58%,
+    rgba(6, 5, 4, 0.9) 100%
+  );
+  pointer-events: none;
 }
 
 .boss-card-sigil {
@@ -2692,6 +2730,43 @@ button {
 .boss-sigil svg {
   width: 100%;
   height: 100%;
+}
+
+.boss-portrait {
+  position: relative;
+  width: 200px;
+  height: 250px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgba(200, 169, 106, 0.28);
+  background: #0a0807;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.boss-portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 58%, rgba(6, 5, 4, 0.7));
+  pointer-events: none;
+}
+
+.boss-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+  filter: saturate(0.95) contrast(1.02);
+}
+
+.art-credit {
+  margin: 22px 0 8px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .boss-titles h1 {
@@ -3953,6 +4028,11 @@ button {
     height: 160px;
   }
 
+  .boss-portrait {
+    width: 160px;
+    height: 200px;
+  }
+
   .boss-hero-stats {
     grid-column: 1 / -1;
     flex-direction: row;
@@ -4277,6 +4357,11 @@ button {
   .boss-sigil {
     width: 120px;
     height: 120px;
+  }
+
+  .boss-portrait {
+    width: 132px;
+    height: 165px;
   }
 
   .boss-hero-stats {
