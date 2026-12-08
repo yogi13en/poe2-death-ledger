@@ -433,13 +433,16 @@ app.get('/api/health', (req, res) => {
 // ---------- static ----------
 
 const publicDir = path.join(__dirname, 'public');
+const REVALIDATE_ASSET = /\.(?:html|js|css)$/i;
 app.use(
   express.static(publicDir, {
     setHeaders(res, filePath) {
-      if (filePath.endsWith('.html')) {
+      if (REVALIDATE_ASSET.test(filePath)) {
+        // JS/CSS меняются при деплое: браузер должен проверять свежесть,
+        // иначе старый main.js может показывать 404 на новых маршрутах.
         res.setHeader('Cache-Control', 'no-cache');
       } else {
-        res.setHeader('Cache-Control', 'public, max-age=3600');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
       }
     }
   })
