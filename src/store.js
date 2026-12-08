@@ -102,7 +102,9 @@ export function addDeath(death) {
 }
 
 export function isDemoDeath(death) {
-  return Boolean(death) && death.userId == null && String(death.id || '').startsWith('seed_');
+  // Реальные записи создаются только авторизованными пользователями,
+  // поэтому смерти без userId — это seed/live-демо.
+  return Boolean(death) && death.userId == null;
 }
 
 export function purgeDemoDeaths() {
