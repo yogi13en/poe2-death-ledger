@@ -211,6 +211,11 @@ export function openDeathModal(death) {
           <div class="detail-value">${esc(death.killer)}</div>
         </div>
         <div class="detail-item">
+          <div class="detail-label">Владелец персонажа</div>
+          <div class="detail-value">${death.owner ? `${icon('user', 'icon--sm')} ${esc(death.owner)}` : 'Неизвестный изгнанник'}</div>
+          <div class="detail-label" style="margin-top:4px">${death.owner ? 'привязан к аккаунту' : 'запись без аккаунта'}</div>
+        </div>
+        <div class="detail-item">
           <div class="detail-label">Когда</div>
           <div class="detail-value">${esc(fmtDate(death.createdAt))}</div>
           <div class="detail-label" style="margin-top:4px">${esc(timeAgo(death.createdAt))}</div>

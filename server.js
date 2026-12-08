@@ -24,7 +24,7 @@ import {
 } from './src/store.js';
 import { ACTS, CAUSE_TYPES, CLASSES, LOCATIONS } from './src/game-data.js';
 import { BOSSES, BOSS_BY_SLUG } from './src/bosses.js';
-import { bossDeathStats, buildStats, filterDeaths, presentDeath } from './src/stats.js';
+import { bossDeathStats, buildLadder, buildStats, filterDeaths, presentDeath } from './src/stats.js';
 import { generateLiveDeath } from './src/seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -309,6 +309,10 @@ app.get('/api/auth/me', (req, res) => {
 
 app.get('/api/stats', (req, res) => {
   res.json(buildStats(getDb().deaths));
+});
+
+app.get('/api/ladder', (req, res) => {
+  res.json(buildLadder(getDb().deaths));
 });
 
 app.get('/api/deaths', (req, res) => {

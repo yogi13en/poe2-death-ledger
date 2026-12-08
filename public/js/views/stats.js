@@ -180,7 +180,7 @@ function deathRow(death) {
         <span class="char-avatar" style="color:${death.classColor}">${esc(initial)}</span>
         <span>
           <span class="char-name">${esc(death.character)}${death.reported ? `<span class="reported-mark" title="Добавлено участником">${icon('check', 'icon--sm')} вручную</span>` : ''}</span>
-          <span class="char-class">${esc(death.className)}</span>
+          <span class="char-class">${esc(death.className)}${death.owner ? ` · <span class="char-owner">${icon('user', 'icon--sm')} ${esc(death.owner)}</span>` : ''}</span>
         </span>
       </div>
     </td>

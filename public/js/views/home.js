@@ -22,7 +22,7 @@ function feedItem(death) {
   return `<button class="feed-item" type="button" data-death-id="${esc(death.id)}" aria-label="Подробнее о смерти ${esc(death.character)}">
     <span class="feed-avatar">${icon('skull')}</span>
     <span class="feed-body">
-      <span class="feed-char">${esc(death.character)} <span class="lvl">${esc(death.level)} ур.</span></span>
+      <span class="feed-char">${esc(death.character)} <span class="lvl">${esc(death.level)} ур.</span>${death.owner ? `<span class="feed-owner">${icon('user', 'icon--sm')} ${esc(death.owner)}</span>` : ''}</span>
       <span class="feed-meta"><span style="color:${death.classColor}">◆</span> ${esc(death.location)} <span class="skull">·</span> ${esc(death.cause)}</span>
     </span>
     <span class="feed-time">${esc(timeAgo(death.createdAt))}</span>

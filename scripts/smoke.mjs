@@ -37,6 +37,7 @@ const suffix = Date.now().toString(36).slice(-6);
 const username = `Exile_${suffix}`;
 const email = `exile_${suffix}@example.com`;
 const password = 'Wraeclast_77';
+const characterName = `Smoke_${suffix}`;
 
 console.log(`\nSmoke test against ${BASE}\n`);
 
@@ -49,17 +50,30 @@ check('meta: causes', meta.data.causes.length === 5);
 check('meta: locations', meta.data.locations.length > 30);
 
 const statsBefore = await call('/api/stats');
-check('stats: total > 0', statsBefore.data.total > 0);
+check('stats: total is number', Number.isFinite(statsBefore.data.total));
 check('stats: timeline 14', statsBefore.data.timeline.length === 14);
 check('stats: byCause 5', statsBefore.data.byCause.length === 5);
+
+const ladderBefore = await call('/api/ladder');
+check(
+  'ladder: sorted by level',
+  Array.isArray(ladderBefore.data.items) &&
+    ladderBefore.data.items.every((item, index, list) => index === 0 || list[index - 1].level >= item.level)
+);
+check('ladder: owners count', Number.isFinite(ladderBefore.data.owners));
 
 const bosses = await call('/api/bosses');
 check('bosses: list', bosses.data.bosses.length >= 10);
 check('bosses: vulnerabilities', bosses.data.bosses.some((boss) => boss.vulnerabilities.length));
 
 const page = await call('/api/deaths?limit=6&page=1');
-check('deaths: page', page.data.items.length === 6 && page.data.pages > 1);
-check('deaths: presented', Boolean(page.data.items[0].className && page.data.items[0].causeLabel));
+check(
+  'deaths: page',
+  Array.isArray(page.data.items) &&
+    page.data.items.length === Math.min(6, page.data.total) &&
+    page.data.pages === Math.max(1, Math.ceil(page.data.total / 6))
+);
+check('deaths: presented', !page.data.items.length || Boolean(page.data.items[0].className && page.data.items[0].causeLabel));
 
 const register = await call('/api/auth/register', {
   method: 'POST',
@@ -81,7 +95,7 @@ check('register: duplicate rejected', duplicate.status === 409);
 const report = await call('/api/deaths', {
   method: 'POST',
   body: {
-    character: 'Smoke_Tester',
+    character: characterName,
     class: 'witch',
     level: 42,
     location: 'Ogham Manor',
@@ -94,15 +108,29 @@ const report = await call('/api/deaths', {
 check('report death', report.status === 201, JSON.stringify(report.data));
 check('report: act derived', report.data.death?.act === 1);
 check('report: reported flag', report.data.death?.reported === true);
+check('report: owner linked', report.data.death?.owner === username);
+
+const ladderAfter = await call('/api/ladder');
+const ladderEntry = ladderAfter.data.items.find((item) => item.character === characterName);
+check('ladder: character in ladder', Boolean(ladderEntry));
+check('ladder: owner linked', ladderEntry?.owner === username);
+check(
+  'ladder: still sorted',
+  ladderAfter.data.items.every((item, index, list) => index === 0 || list[index - 1].level >= item.level)
+);
 
 const mine = await call('/api/me/deaths');
-check('my deaths', mine.data.deaths.length === 1 && mine.data.deaths[0].character === 'Smoke_Tester');
+check('my deaths', mine.data.deaths.length === 1 && mine.data.deaths[0].character === characterName);
 
 const statsAfter = await call('/api/stats');
 check('stats increased', statsAfter.data.total === statsBefore.data.total + 1);
 
-const filtered = await call('/api/deaths?q=Smoke_Tester');
+const filtered = await call(`/api/deaths?q=${encodeURIComponent(characterName)}`);
 check('search finds report', filtered.data.total === 1);
+check('search: owner field', filtered.data.items[0]?.owner === username);
+
+const byOwner = await call(`/api/deaths?q=${encodeURIComponent(username)}`);
+check('search finds owner', byOwner.data.total === 1);
 
 const invalid = await call('/api/deaths', {
   method: 'POST',

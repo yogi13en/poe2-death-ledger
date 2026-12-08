@@ -48,6 +48,7 @@ export const api = {
   meta: () => request('/api/meta'),
   me: () => request('/api/auth/me'),
   stats: () => request('/api/stats'),
+  ladder: () => request('/api/ladder'),
   deaths: (params = {}, signal) => {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {

@@ -2233,6 +2233,108 @@ button {
   vertical-align: middle;
 }
 
+.char-owner {
+  color: var(--gold-dim);
+}
+
+.char-owner .icon {
+  width: 10px;
+  height: 10px;
+  vertical-align: -1px;
+}
+
+.feed-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-dim);
+  font-size: 9.5px;
+  font-weight: 500;
+}
+
+.feed-owner .icon {
+  width: 10px;
+  height: 10px;
+}
+
+/* ---------- ladder ---------- */
+
+.owner-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.owner-cell .icon {
+  width: 12px;
+  height: 12px;
+  color: var(--gold-dim);
+}
+
+.owner-cell--empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.ladder-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.ladder-rank .icon {
+  width: 13px;
+  height: 13px;
+  color: var(--gold);
+}
+
+.ladder-rank--1 {
+  color: var(--gold-bright);
+}
+
+.ladder-rank--2 {
+  color: #c3c3c3;
+}
+
+.ladder-rank--3 {
+  color: #c08a5a;
+}
+
+.ladder-table tbody tr.is-top {
+  background: linear-gradient(90deg, rgba(200, 169, 106, 0.06), transparent 62%);
+}
+
+.ladder-table tbody tr.is-top:hover {
+  background: linear-gradient(90deg, rgba(200, 169, 106, 0.1), rgba(200, 169, 106, 0.02) 62%);
+}
+
+.level-pill--lg {
+  padding: 3px 9px;
+  border-color: rgba(200, 169, 106, 0.3);
+  background: linear-gradient(180deg, rgba(200, 169, 106, 0.09), rgba(0, 0, 0, 0.28));
+  color: var(--gold-bright);
+  font-size: 11.5px;
+}
+
+.ladder-foot {
+  padding: 13px 18px;
+  border-top: 1px solid rgba(200, 169, 106, 0.1);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.ladder-foot b {
+  color: var(--gold);
+}
+
 .pagination {
   display: flex;
   align-items: center;

@@ -34,7 +34,7 @@ function myTable(deaths) {
               <td>
                 <div class="death-char">
                   <span class="char-avatar" style="color:${death.classColor}">${esc(death.character.charAt(0))}</span>
-                  <span><span class="char-name">${esc(death.character)}</span><span class="char-class">${esc(death.className)}</span></span>
+                  <span><span class="char-name">${esc(death.character)}</span><span class="char-class">${esc(death.className)}${death.owner ? ` · ${icon('user', 'icon--sm')} ${esc(death.owner)}` : ''}</span></span>
                 </div>
               </td>
               <td><span class="level-pill">${esc(death.level)}<small>ур.</small></span></td>

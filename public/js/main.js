@@ -4,6 +4,7 @@ import { esc, icon, pageLoader, initReveals, animateCounters, toast, closeModal 
 import { initEmbers } from './ambient.js';
 import { homeView } from './views/home.js';
 import { statsView } from './views/stats.js';
+import { ladderView } from './views/ladder.js';
 import { wikiView } from './views/wiki.js';
 import { bossView } from './views/boss.js';
 import { authView } from './views/auth.js';
@@ -12,6 +13,7 @@ import { accountView } from './views/account.js';
 const routes = [
   { pattern: /^\/?$/, view: homeView, nav: 'home' },
   { pattern: /^\/stats\/?$/, view: statsView, nav: 'stats' },
+  { pattern: /^\/ladder\/?$/, view: ladderView, nav: 'ladder' },
   { pattern: /^\/wiki\/?$/, view: wikiView, nav: 'wiki' },
   { pattern: /^\/wiki\/([a-z0-9-]+)\/?$/, view: bossView, nav: 'wiki', keys: ['slug'] },
   { pattern: /^\/login\/?$/, view: authView, nav: null },

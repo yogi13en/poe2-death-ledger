@@ -1,5 +1,6 @@
 import { ACTS, CAUSE_TYPES, CLASSES, LOCATIONS } from './game-data.js';
 import { BOSS_BY_NAME } from './bosses.js';
+import { findUserById } from './store.js';
 
 const CLASS_BY_ID = new Map(CLASSES.map((item) => [item.id, item]));
 const LOCATION_BY_NAME = new Map(LOCATIONS.map((item) => [item.name, item]));
@@ -24,6 +25,7 @@ export function presentDeath(death) {
   const cls = CLASS_BY_ID.get(death.class);
   const cause = CAUSE_TYPES[death.causeType];
   const location = LOCATION_BY_NAME.get(death.location);
+  const owner = death.userId ? findUserById(death.userId) : null;
   return {
     id: death.id,
     character: death.character,
@@ -42,7 +44,53 @@ export function presentDeath(death) {
     bossSlug: BOSS_BY_NAME.get(death.killer)?.slug || null,
     note: death.note || '',
     createdAt: death.createdAt,
+    ownerId: death.userId || null,
+    owner: owner?.username || null,
     reported: Boolean(death.userId)
+  };
+}
+
+export function buildLadder(deaths) {
+  const characters = new Map();
+  for (const death of deaths) {
+    if (!death?.character) continue;
+    const key = `${death.userId || 'guest'}::${String(death.character).toLowerCase()}`;
+    const time = new Date(death.createdAt).getTime();
+    let entry = characters.get(key);
+    if (!entry) {
+      entry = {
+        best: death,
+        level: 0,
+        deaths: 0,
+        lastSeen: death.createdAt
+      };
+      characters.set(key, entry);
+    }
+    entry.deaths += 1;
+    if (time > new Date(entry.lastSeen).getTime()) entry.lastSeen = death.createdAt;
+    const bestTime = new Date(entry.best.createdAt).getTime();
+    if (death.level > entry.level || (death.level === entry.level && time > bestTime)) {
+      entry.level = death.level;
+      entry.best = death;
+    }
+  }
+
+  const sorted = [...characters.values()].sort(
+    (a, b) =>
+      b.level - a.level ||
+      new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime() ||
+      a.best.character.localeCompare(b.best.character, 'ru')
+  );
+
+  return {
+    total: sorted.length,
+    owners: new Set(sorted.map((entry) => entry.best.userId).filter(Boolean)).size,
+    items: sorted.map((entry, index) => ({
+      rank: index + 1,
+      ...presentDeath(entry.best),
+      deaths: entry.deaths,
+      lastSeen: entry.lastSeen
+    }))
   };
 }
 
@@ -176,8 +224,10 @@ export function filterDeaths(deaths, query = {}) {
   if (q) {
     items = items.filter((death) => {
       const cls = CLASS_BY_ID.get(death.class);
+      const owner = death.userId ? findUserById(death.userId) : null;
       const haystack = [
         death.character,
+        owner?.username,
         death.killer,
         death.cause,
         death.location,
