@@ -438,9 +438,9 @@ app.use(
   express.static(publicDir, {
     setHeaders(res, filePath) {
       if (REVALIDATE_ASSET.test(filePath)) {
-        // JS/CSS меняются при деплое: браузер должен проверять свежесть,
-        // иначе старый main.js может показывать 404 на новых маршрутах.
-        res.setHeader('Cache-Control', 'no-cache');
+        // JS/CSS меняются при деплое. no-store не даёт браузеру держать
+        // старые ES-модули в памяти и показывать 404 на новых маршрутах.
+        res.setHeader('Cache-Control', 'no-store');
       } else {
         res.setHeader('Cache-Control', 'public, max-age=86400');
       }
