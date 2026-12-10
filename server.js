@@ -29,6 +29,7 @@ import { generateLiveDeath } from './src/seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.IP || process.env.HOST || '0.0.0.0';
 const SIMULATE = process.env.SIMULATE === '1';
 
 const app = express();
@@ -468,8 +469,8 @@ if (process.env.PURGE_DEMO === '1') {
   console.log(`  удалено демо-записей: ${removed}`);
 }
 
-const server = app.listen(PORT, () => {
-  console.log(`✦ Death Ledger запущен на http://localhost:${PORT}`);
+const server = app.listen(PORT, HOST, () => {
+  console.log(`✦ Death Ledger запущен на http://${HOST}:${PORT}`);
   console.log(`  записей в летописи: ${getDb().deaths.length}`);
   console.log(`  симуляция глобальных смертей: ${SIMULATE ? 'вкл' : 'выкл'}`);
 });
