@@ -53,7 +53,7 @@ function bossCard(boss) {
 export async function wikiView() {
   const [meta, bosses] = await Promise.all([ensureMeta(), loadBosses()]);
   const actMeta = new Map((meta.acts || []).map((act) => [act.id, act]));
-  const groups = [1, 2, 3].map((act) => ({
+  const groups = [1, 2, 3, 4].map((act) => ({
     act,
     info: actMeta.get(act),
     bosses: bosses
@@ -69,7 +69,8 @@ export async function wikiView() {
   const actBlurb = {
     1: 'Огам: речной берег, Грелвуд, кладбище вечных и поместье графа.',
     2: 'Вастири: пустыня, шахты Маудуна, усыпальницы и шпили Дешара.',
-    3: 'Утзаал: джунгли, храм Копек и укрепления Ваал.'
+    3: 'Утзаал: джунгли, храм Копек и укрепления Ваал.',
+    4: 'Нгамакануи: Каруйский архипелаг — вулканы, песчаные острова и Сердце Племени.'
   };
 
   const html = `
@@ -94,7 +95,7 @@ export async function wikiView() {
             <div class="stat-icon">${icon('shield')}</div>
             <div class="stat-value">${fmt(bosses.length)}</div>
             <div class="stat-label">досье в вики</div>
-            <div class="stat-sub">акты I–III: сюжетные и мини-боссы</div>
+            <div class="stat-sub">акты I–IV: сюжетные, мини-боссы и финал Нгамакануи</div>
           </article>
           <article class="stat-card panel">
             <div class="stat-icon">${icon('skull')}</div>
@@ -118,9 +119,9 @@ export async function wikiView() {
           </label>
           <div class="chips" id="wiki-chips">
             <button class="chip is-active" type="button" data-act="">Все <span class="count">${bosses.length}</span></button>
-            ${[1, 2, 3]
+            ${[1, 2, 3, 4]
               .map(
-                (act) => `<button class="chip" type="button" data-act="${act}">Акт ${['I', 'II', 'III'][act - 1]} <span class="count">${actCounts[act] || 0}</span></button>`
+                (act) => `<button class="chip" type="button" data-act="${act}">Акт ${['I', 'II', 'III', 'IV'][act - 1]} <span class="count">${actCounts[act] || 0}</span></button>`
               )
               .join('')}
           </div>

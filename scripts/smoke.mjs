@@ -66,8 +66,8 @@ const bosses = await call('/api/bosses');
 check('bosses: list', bosses.data.bosses.length >= 10);
 check('bosses: vulnerabilities', bosses.data.bosses.some((boss) => boss.vulnerabilities.length));
 check(
-  'bosses: acts I-III covered',
-  [1, 2, 3].every((act) => bosses.data.bosses.some((boss) => boss.act === act))
+  'bosses: acts I-IV covered',
+  [1, 2, 3, 4].every((act) => bosses.data.bosses.some((boss) => boss.act === act))
 );
 check('bosses: mini-bosses present', bosses.data.bosses.some((boss) => boss.kind === 'Мини-босс'));
 check(

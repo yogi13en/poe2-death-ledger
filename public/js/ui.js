@@ -128,6 +128,49 @@ export function sigil(seed, accent = '#c8a96a', className = '') {
   </svg>`;
 }
 
+/**
+ * Набор предустановленных аватарок-сигилов для профиля.
+ * id должен совпадать со списком в server.js (avatar whitelist).
+ */
+export const AVATARS = [
+  { id: 'gold', label: 'Золото', seed: 'gold', accent: '#c8a96a' },
+  { id: 'ember', label: 'Тлеющий уголь', seed: 'ember', accent: '#c85a3a' },
+  { id: 'blood', label: 'Кровь', seed: 'blood', accent: '#c0564e' },
+  { id: 'wolf', label: 'Волчий знак', seed: 'wolf', accent: '#8f9a7a' },
+  { id: 'filth', label: 'Гниль', seed: 'filth', accent: '#7a9a5a' },
+  { id: 'storm', label: 'Гроза', seed: 'storm', accent: '#5aa8c4' },
+  { id: 'frost', label: 'Иней', seed: 'frost', accent: '#7fb8c4' },
+  { id: 'night', label: 'Ночь', seed: 'night', accent: '#6f7a9a' },
+  { id: 'plague', label: 'Мор', seed: 'plague', accent: '#9a8a4a' },
+  { id: 'iron', label: 'Сталь', seed: 'iron', accent: '#98a0ad' },
+  { id: 'thorn', label: 'Шипы', seed: 'thorn', accent: '#7fa85a' },
+  { id: 'void', label: 'Бездна', seed: 'void', accent: '#9a72c4' }
+];
+
+const AVATAR_BY_ID = new Map(AVATARS.map((avatar) => [avatar.id, avatar]));
+
+export function avatarFor(user, className = 'avatar') {
+  if (user?.avatarFile) {
+    return `<span class="${className} avatar--img"><img src="/avatars/${esc(user.avatarFile)}" alt="${esc(user.username || 'Аватар')}" loading="lazy" /></span>`;
+  }
+  const preset = user?.avatar ? AVATAR_BY_ID.get(user.avatar) : null;
+  if (preset) {
+    return `<span class="${className} avatar--sigil" aria-hidden="false">${sigil(preset.seed, preset.accent, 'avatar-glyph')}</span>`;
+  }
+  return `<span class="${className}">${esc((user?.username || '?').charAt(0))}</span>`;
+}
+
+/**
+ * Публичный аватар владельца записи (показывается в ленте, ладдере, архиве, карточке).
+ */
+export function ownerAvatar(death, className = 'owner-avatar') {
+  if (!death?.owner) return '';
+  return avatarFor(
+    { username: death.owner, avatar: death.ownerAvatar, avatarFile: death.ownerAvatarFile },
+    className
+  );
+}
+
 export function skulls(level, className = '') {
   const total = 5;
   let html = '';
@@ -212,7 +255,7 @@ export function openDeathModal(death) {
         </div>
         <div class="detail-item">
           <div class="detail-label">Владелец персонажа</div>
-          <div class="detail-value">${death.owner ? `${icon('user', 'icon--sm')} ${esc(death.owner)}` : 'Неизвестный изгнанник'}</div>
+          <div class="detail-value">${death.owner ? `${ownerAvatar(death, 'owner-avatar owner-avatar--lg')} ${esc(death.owner)}` : 'Неизвестный изгнанник'}</div>
           <div class="detail-label" style="margin-top:4px">${death.owner ? 'привязан к аккаунту' : 'запись без аккаунта'}</div>
         </div>
         <div class="detail-item">
@@ -290,7 +333,7 @@ export function animateCounters(root) {
 }
 
 export function actName(act) {
-  return { 1: 'Акт I', 2: 'Акт II', 3: 'Акт III', 4: 'Атлас' }[act] || `Акт ${act}`;
+  return { 1: 'Акт I', 2: 'Акт II', 3: 'Акт III', 4: 'Акт IV', 5: 'Атлас' }[act] || `Акт ${act}`;
 }
 
 export function classById(classes, id) {

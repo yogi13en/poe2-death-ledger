@@ -9,7 +9,9 @@ import {
   openDeathModal,
   toast,
   emptyState,
-  actName
+  actName,
+  avatarFor,
+  AVATARS
 } from '../ui.js';
 
 function myTable(deaths) {
@@ -79,7 +81,7 @@ export async function accountView() {
         <div class="breadcrumb"><a href="#/">Главная</a><span class="sep">/</span><span class="current">Личный кабинет</span></div>
 
         <div class="account-head">
-          <div class="avatar-lg">${esc(app.me.username.charAt(0))}</div>
+          <div class="account-avatar" id="account-avatar">${avatarFor(app.me, 'avatar-lg')}</div>
           <div class="account-title">
             <div class="eyebrow">Профиль изгнанника</div>
             <h1>${esc(app.me.username)}</h1>
@@ -111,6 +113,37 @@ export async function accountView() {
             <div class="stat-sub">${summary.last ? esc(summary.last.location) : 'летопись ждёт'}</div>
           </article>
         </div>
+
+        <article class="panel ornate avatar-panel">
+          <div class="panel-head">
+            <div class="panel-title">${icon('spark')} Аватар изгнанника</div>
+            <span class="panel-link" id="avatar-status">${app.me.avatarFile ? 'свой файл' : app.me.avatar ? 'выбран сигил' : 'буква имени'}</span>
+          </div>
+
+          <div class="avatar-upload">
+            <div class="avatar-upload-preview" id="avatar-upload-preview">
+              ${avatarFor(app.me, 'avatar-lg')}
+            </div>
+            <div class="avatar-upload-actions">
+              <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+              <button class="btn btn-primary btn-sm" type="button" id="avatar-upload-btn">${icon('plus')} Загрузить с компьютера</button>
+              <button class="btn btn-dark btn-sm" type="button" id="avatar-upload-remove" ${app.me.avatarFile ? '' : 'disabled'}>${icon('close', 'icon--sm')} Убрать</button>
+              <span class="avatar-upload-note">PNG, JPEG, WebP или GIF до 2 МБ</span>
+            </div>
+          </div>
+
+          <div class="avatar-grid" id="avatar-grid">
+            <button class="avatar-option ${!app.me.avatar && !app.me.avatarFile ? 'is-active' : ''}" type="button" data-avatar="" title="Буква имени">
+              ${avatarFor({ username: app.me.username }, 'avatar-md')}
+            </button>
+            ${AVATARS.map(
+              (avatar) => `<button class="avatar-option ${app.me.avatar === avatar.id ? 'is-active' : ''}" type="button" data-avatar="${esc(avatar.id)}" title="${esc(avatar.label)}">
+                ${avatarFor({ avatar: avatar.id }, 'avatar-md')}
+              </button>`
+            ).join('')}
+          </div>
+          <p class="avatar-note" id="avatar-note">Загрузите свой файл или выберите сигил — аватар виден всем в ладдере и архиве.</p>
+        </article>
 
         <div class="report-layout">
           <article class="panel ornate report-form">
@@ -245,6 +278,110 @@ export async function accountView() {
 
       const bossNames = app.bosses?.map((boss) => boss.name) || [];
       datalist.innerHTML = bossNames.map((name) => `<option value="${esc(name)}"></option>`).join('');
+
+      // Смена аватарки
+      const avatarGrid = root.querySelector('#avatar-grid');
+      const avatarStatus = root.querySelector('#avatar-status');
+      const accountAvatar = root.querySelector('#account-avatar');
+      const preview = root.querySelector('#avatar-upload-preview');
+      const fileInput = root.querySelector('#avatar-file');
+      const uploadBtn = root.querySelector('#avatar-upload-btn');
+      const removeBtn = root.querySelector('#avatar-upload-remove');
+
+      const applyUser = (user) => {
+        setMe(user);
+        if (accountAvatar) accountAvatar.innerHTML = avatarFor(user, 'avatar-lg');
+        if (preview) preview.innerHTML = avatarFor(user, 'avatar-lg');
+        if (avatarStatus) {
+          avatarStatus.textContent = user.avatarFile ? 'свой файл' : user.avatar ? 'выбран сигил' : 'буква имени';
+        }
+        avatarGrid.querySelectorAll('.avatar-option').forEach((el) => {
+          const raw = el.dataset.avatar;
+          const active = raw === '' ? !user.avatar && !user.avatarFile : user.avatar === raw && !user.avatarFile;
+          el.classList.toggle('is-active', active);
+        });
+        if (removeBtn) removeBtn.disabled = !user.avatarFile;
+      };
+
+      avatarGrid.addEventListener('click', async (event) => {
+        const option = event.target.closest('[data-avatar]');
+        if (!option) return;
+        option.disabled = true;
+        try {
+          const result = await api.setAvatar(option.dataset.avatar || null);
+          applyUser(result.user);
+          toast(result.user.avatar ? 'Аватар обновлён.' : 'Аватар сброшен.', 'success');
+        } catch (err) {
+          if (err.status === 401) {
+            setMe(null);
+            navigate('/login?next=account');
+            return;
+          }
+          toast(err.message || 'Не удалось обновить аватар.', 'error');
+        } finally {
+          option.disabled = false;
+        }
+      });
+
+      uploadBtn.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files?.[0];
+        fileInput.value = '';
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+          toast('Файл больше 2 МБ.', 'error');
+          return;
+        }
+        if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
+          toast('Поддерживаются PNG, JPEG, WebP или GIF.', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = String(reader.result || '');
+          const base64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
+          if (!base64) {
+            toast('Не удалось прочитать файл.', 'error');
+            return;
+          }
+          uploadBtn.disabled = true;
+          try {
+            const result = await api.setAvatarUpload(base64);
+            applyUser(result.user);
+            toast('Аватар загружен.', 'success');
+          } catch (err) {
+            if (err.status === 401) {
+              setMe(null);
+              navigate('/login?next=account');
+              return;
+            }
+            toast(err.message || 'Не удалось загрузить аватар.', 'error');
+          } finally {
+            uploadBtn.disabled = false;
+          }
+        };
+        reader.onerror = () => toast('Не удалось прочитать файл.', 'error');
+        reader.readAsDataURL(file);
+      });
+
+      removeBtn.addEventListener('click', async () => {
+        removeBtn.disabled = true;
+        try {
+          const result = await api.setAvatar(null);
+          applyUser(result.user);
+          toast('Своя аватарка убрана.', 'success');
+        } catch (err) {
+          if (err.status === 401) {
+            setMe(null);
+            navigate('/login?next=account');
+            return;
+          }
+          toast(err.message || 'Не удалось убрать аватар.', 'error');
+        } finally {
+          removeBtn.disabled = false;
+        }
+      });
 
       // Подсказка причины при выборе известного босса
       killerInput.addEventListener('change', () => {

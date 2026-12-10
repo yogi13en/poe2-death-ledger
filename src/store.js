@@ -138,6 +138,8 @@ export function publicUser(user) {
     id: user.id,
     username: user.username,
     email: user.email,
+    avatar: user.avatar || null,
+    avatarFile: user.avatarFile || null,
     createdAt: user.createdAt,
     deathsReported: db.deaths.filter((death) => death.userId === user.id).length
   };

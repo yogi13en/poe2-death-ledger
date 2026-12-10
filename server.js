@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -13,6 +14,7 @@ import {
 import {
   addDeath,
   cleanupSessions,
+  DATA_DIR,
   findUserByEmail,
   findUserById,
   findUserByUsername,
@@ -20,6 +22,7 @@ import {
   publicUser,
   purgeDemoDeaths,
   save,
+  saveNow,
   statsForUser
 } from './src/store.js';
 import { ACTS, CAUSE_TYPES, CLASSES, LOCATIONS } from './src/game-data.js';
@@ -58,7 +61,11 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '32kb' }));
+app.use((req, res, next) => {
+  // Маршрут загрузки аватарки обрабатывает своё тело отдельно (большой лимит).
+  if (req.path === '/api/auth/avatar/upload') return next();
+  return express.json({ limit: '32kb' })(req, res, next);
+});
 
 function parseCookies(header) {
   const cookies = {};
@@ -197,6 +204,43 @@ function validEmail(email) {
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 const CHARACTER_RE = /^[\p{L}\p{N}_'\- ]{2,24}$/u;
 
+// Идентификаторы предустановленных аватарок (совпадает с AVATARS в public/js/ui.js)
+const AVATAR_IDS = new Set([
+  'gold', 'ember', 'blood', 'wolf', 'filth', 'storm',
+  'frost', 'night', 'plague', 'iron', 'thorn', 'void'
+]);
+
+// Хранение пользовательских аватарок-загрузок
+const AVATAR_DIR = path.join(DATA_DIR, 'avatars');
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 МБ
+const AVATAR_FILE_RE = /^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif)$/;
+const AVATAR_MIME = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif'
+};
+
+function detectImageType(buf) {
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.length >= 6 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return 'gif';
+  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  return null;
+}
+
+function removeAvatarFile(user) {
+  if (!user?.avatarFile) return;
+  try {
+    const filePath = path.join(AVATAR_DIR, user.avatarFile);
+    if (filePath.startsWith(AVATAR_DIR)) fs.unlinkSync(filePath);
+  } catch {
+    // файла нет или удалить не удалось — не критично
+  }
+  user.avatarFile = null;
+}
+
 // ---------- auth ----------
 
 app.post('/api/auth/register', registerLimiter, async (req, res, next) => {
@@ -304,6 +348,80 @@ app.post('/api/auth/logout', (req, res) => {
 
 app.get('/api/auth/me', (req, res) => {
   res.json({ user: publicUser(req.user) });
+});
+
+app.post('/api/auth/avatar', (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+  const value = req.body?.avatar;
+  if (value == null || value === '') {
+    req.user.avatar = null;
+    removeAvatarFile(req.user);
+  } else if (typeof value === 'string' && AVATAR_IDS.has(value)) {
+    removeAvatarFile(req.user);
+    req.user.avatar = value;
+  } else {
+    return res.status(400).json({ error: 'Неизвестная аватарка.' });
+  }
+  save();
+  res.json({ user: publicUser(req.user) });
+});
+
+app.post('/api/auth/avatar/upload', express.json({ limit: '3mb' }), (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+  const data = req.body?.data;
+  if (typeof data !== 'string') {
+    return res.status(400).json({ error: 'Изображение не передано.' });
+  }
+
+  let buffer;
+  try {
+    buffer = Buffer.from(data, 'base64');
+  } catch {
+    return res.status(400).json({ error: 'Некорректные данные изображения.' });
+  }
+  if (!buffer.length) return res.status(400).json({ error: 'Изображение пустое.' });
+  if (buffer.length > AVATAR_MAX_BYTES) {
+    return res.status(413).json({ error: 'Изображение больше 2 МБ.' });
+  }
+
+  const type = detectImageType(buffer);
+  if (!type) {
+    return res.status(400).json({ error: 'Поддерживаются только PNG, JPEG, WebP или GIF.' });
+  }
+
+  try {
+    fs.mkdirSync(AVATAR_DIR, { recursive: true });
+  } catch {
+    return res.status(500).json({ error: 'Не удалось подготовить хранилище аватарок.' });
+  }
+
+  removeAvatarFile(req.user);
+
+  const filename = `${req.user.id}_${Date.now()}.${type}`;
+  const filePath = path.join(AVATAR_DIR, filename);
+  try {
+    fs.writeFileSync(filePath, buffer);
+  } catch {
+    return res.status(500).json({ error: 'Не удалось сохранить аватарку.' });
+  }
+
+  req.user.avatar = null;
+  req.user.avatarFile = filename;
+  save();
+  res.json({ user: publicUser(req.user) });
+});
+
+app.get('/avatars/:file', (req, res) => {
+  const file = req.params.file;
+  if (!AVATAR_FILE_RE.test(file)) return res.status(404).end();
+  const filePath = path.join(AVATAR_DIR, file);
+  if (!filePath.startsWith(AVATAR_DIR)) return res.status(404).end();
+  const ext = file.split('.').pop();
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.type(AVATAR_MIME[ext] || 'application/octet-stream');
+  res.sendFile(filePath, (err) => {
+    if (err && !res.headersSent) res.status(404).end();
+  });
 });
 
 // ---------- stats ----------
@@ -429,6 +547,47 @@ app.get('/api/meta', (req, res) => {
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, uptime: Math.round(process.uptime()), deaths: getDb().deaths.length });
+});
+
+// Временный служебный маршрут для разовой очистки данных при переезде.
+// Активен только пока на диске лежит data/admin-token.txt.
+app.post('/api/admin-cleanup', async (req, res) => {
+  const fs = await import('node:fs');
+  const tokenPath = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'admin-token.txt');
+  let expected = '';
+  try {
+    expected = fs.readFileSync(tokenPath, 'utf8').trim();
+  } catch {
+    expected = '';
+  }
+  if (!expected || req.get('x-admin-token') !== expected) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+
+  const db = getDb();
+  const junkEmails = new Set(['dup@example.com']);
+  const junkCharacters = new Set(['test1']);
+  const removedUsers = db.users.filter((user) => junkEmails.has(String(user.emailLower)));
+  const removedUserIds = new Set(removedUsers.map((user) => user.id));
+
+  db.users = db.users.filter((user) => !removedUserIds.has(user.id));
+  for (const [key, session] of Object.entries(db.sessions)) {
+    if (!session || removedUserIds.has(session.userId)) delete db.sessions[key];
+  }
+  const before = db.deaths.length;
+  db.deaths = db.deaths.filter(
+    (death) => !removedUserIds.has(death.userId) && !junkCharacters.has(String(death.character).toLowerCase())
+  );
+  cleanupSessions();
+  saveNow();
+
+  res.json({
+    ok: true,
+    removedUsers: removedUsers.map((user) => user.username),
+    removedDeaths: before - db.deaths.length,
+    users: db.users.length,
+    deaths: db.deaths.length
+  });
 });
 
 // ---------- static ----------

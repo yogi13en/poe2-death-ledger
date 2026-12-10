@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { app, ensureMeta, loadBosses, isAuthed } from '../state.js';
+import { app, ensureMeta, loadBosses } from '../state.js';
 import {
   esc,
   fmt,
@@ -11,7 +11,8 @@ import {
   initReveals,
   animateCounters,
   actName,
-  emptyState
+  emptyState,
+  ownerAvatar
 } from '../ui.js';
 
 function bossAccent(name) {
@@ -22,7 +23,7 @@ function feedItem(death) {
   return `<button class="feed-item" type="button" data-death-id="${esc(death.id)}" aria-label="Подробнее о смерти ${esc(death.character)}">
     <span class="feed-avatar">${icon('skull')}</span>
     <span class="feed-body">
-      <span class="feed-char">${esc(death.character)} <span class="lvl">${esc(death.level)} ур.</span>${death.owner ? `<span class="feed-owner">${icon('user', 'icon--sm')} ${esc(death.owner)}</span>` : ''}</span>
+      <span class="feed-char">${esc(death.character)} <span class="lvl">${esc(death.level)} ур.</span>${death.owner ? `<span class="feed-owner">${ownerAvatar(death)} ${esc(death.owner)}</span>` : ''}</span>
       <span class="feed-meta"><span style="color:${death.classColor}">◆</span> ${esc(death.location)} <span class="skull">·</span> ${esc(death.cause)}</span>
     </span>
     <span class="feed-time">${esc(timeAgo(death.createdAt))}</span>
@@ -73,8 +74,34 @@ function locationRow(item, index) {
   </div>`;
 }
 
+function homeLadderRow(item) {
+  const initial = item.character.trim().charAt(0) || '?';
+  const top = item.rank <= 3 ? ` is-top ladder-rank--${item.rank}` : '';
+  return `<tr class="${item.rank <= 3 ? 'is-top' : ''}" data-death-id="${esc(item.id)}" tabindex="0" aria-label="Подробнее о персонаже ${esc(item.character)}">
+    <td><span class="ladder-rank${top}">${item.rank === 1 ? icon('crown') : ''}${String(item.rank).padStart(2, '0')}</span></td>
+    <td>
+      <div class="death-char">
+        <span class="char-avatar" style="color:${item.classColor}">${esc(initial)}</span>
+        <span>
+          <span class="char-name">${esc(item.character)}</span>
+          <span class="char-class">${esc(item.className)}</span>
+        </span>
+      </div>
+    </td>
+    <td>${item.owner ? `<span class="owner-cell">${ownerAvatar(item)} ${esc(item.owner)}</span>` : '<span class="owner-cell owner-cell--empty">неизвестный изгнанник</span>'}</td>
+    <td><span class="level-pill level-pill--lg">${esc(item.level)}<small>ур.</small></span></td>
+    <td><div class="cell-location"><b>${esc(item.location)}</b><span>${esc(actName(item.act))}</span></div></td>
+    <td><span class="cell-killer">${esc(item.killer)}</span></td>
+  </tr>`;
+}
+
 export async function homeView() {
-  const [stats, , meta] = await Promise.all([api.stats(), loadBosses(), ensureMeta()]);
+  const [stats, , meta, ladder] = await Promise.all([
+    api.stats(),
+    loadBosses(),
+    ensureMeta(),
+    api.ladder()
+  ]);
   app.stats = stats;
   app.statsAt = Date.now();
   const simulate = Boolean(meta.simulate);
@@ -87,9 +114,8 @@ export async function homeView() {
   let feedMap = new Map(feedDeaths.map((death) => [death.id, death]));
   const tickerDeaths = stats.recent.slice(0, 10);
   const tickerHalf = tickerDeaths.map(tickerItem).join('');
-  const topKillers = stats.topKillers.slice(0, 5);
   const topLocations = stats.topLocations.slice(0, 7);
-  const ctaHref = isAuthed() ? '#/account' : '#/register';
+  const topLadder = (ladder.items || []).slice(0, 5);
   const tickerBlock = tickerDeaths.length
     ? `<div class="ticker" aria-hidden="true">
       <div class="ticker-track">
@@ -105,17 +131,15 @@ export async function homeView() {
       <div class="hero-veil" aria-hidden="true"></div>
       <div class="container hero-inner">
         <div class="hero-copy">
-          <div class="eyebrow eyebrow--both">Глобальная летопись · Path of Exile 2</div>
-          <h1 class="hero-title">
-            <span class="line-1">Каждая смерть</span>
-            <span class="line-2">заслуживает</span>
-            <span class="line-3">имени</span>
-          </h1>
-          <p class="hero-lead">
-            Мы собираем последние вздохи изгнанников со всего мира: <strong>где</strong> оборвался путь,
-            <strong>кто</strong> нанёс последний удар и <strong>какая</strong> ошибка стоила жизни.
-            Сравнивайте свою смерть с чужой — и учитесь на ней.
-          </p>
+        <div class="eyebrow eyebrow--both">Ладдер Смертей · PoE2</div>
+          <div class="hero-title-center">
+            <div class="hero-title-wrap">
+              <h1 class="hero-title">
+                <span class="line-2">Упал? Вставай! Встал, Упай!</span>
+              </h1>
+              <p class="hero-credit">Джейсон Стетхем ©</p>
+            </div>
+          </div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#/stats">${icon('skull')} Смотреть статистику</a>
             <a class="btn btn-ghost" href="#/wiki">${icon('shield')} Уязвимости боссов</a>
@@ -161,8 +185,8 @@ export async function homeView() {
       <div class="container">
         <div class="section-head reveal">
           <div>
-            <div class="eyebrow">Сводка</div>
-            <h2 class="section-title">Летопись в <em>цифрах</em></h2>
+            <div class="eyebrow">Статистика</div>
+            <h2 class="section-title">Сводка в <em>цифрах</em></h2>
             <p class="section-sub">Живая статистика смертей: от первых шагов в Клеарфелле до финальных залов Ваал.</p>
           </div>
           <a class="link-arrow" href="#/stats">Полная статистика ${icon('arrow', 'icon--sm')}</a>
@@ -173,6 +197,44 @@ export async function homeView() {
           ${statCard('user', stats.uniqueCharacters, 'уникальных изгнанников', 'каждая смерть уникальна', true)}
           ${statCard('crown', stats.topBoss?.count || 0, 'смертей у главного босса', stats.topBoss ? `${esc(stats.topBoss.name)} · ${stats.topBoss.share}%` : 'пока нет данных', true)}
         </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="eyebrow">Рейтинг</div>
+            <h2 class="section-title">Ладдер <em>персонажей</em></h2>
+            <p class="section-sub">Сильнейшие изгнанники по максимальному уровню, на котором они отмечены в летописи. Нажмите на строку, чтобы открыть карточку.</p>
+          </div>
+          <a class="link-arrow" href="#/ladder">Полный ладдер ${icon('arrow', 'icon--sm')}</a>
+        </div>
+        <article class="panel ornate reveal">
+          <div class="panel-head">
+            <div class="panel-title">${icon('crown')} Топ изгнанников</div>
+            <a class="panel-link" href="#/ladder">Все ${fmt(ladder.total || 0)} →</a>
+          </div>
+          ${
+            topLadder.length
+              ? `<div class="table-wrap">
+            <table class="death-table ladder-table">
+              <thead>
+                <tr>
+                  <th>Место</th>
+                  <th>Персонаж</th>
+                  <th>Владелец</th>
+                  <th>Ур.</th>
+                  <th>Где погиб</th>
+                  <th>Убийца</th>
+                </tr>
+              </thead>
+              <tbody id="home-ladder">${topLadder.map(homeLadderRow).join('')}</tbody>
+            </table>
+          </div>`
+              : emptyState('Ладдер пока пуст', 'Персонажи появятся здесь после первой записи в летописи.', 'crown')
+          }
+        </article>
       </div>
     </section>
 
@@ -205,79 +267,6 @@ export async function homeView() {
         </article>
       </div>
     </section>
-
-    <section class="section section--tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <div>
-            <div class="eyebrow">Архив</div>
-            <h2 class="section-title">Что убивает <em>чаще всего</em></h2>
-            <p class="section-sub">Пять имён, которые чаще других появляются в причине смерти. Нажмите на имя, чтобы открыть досье с уязвимостями.</p>
-          </div>
-          <a class="link-arrow" href="#/wiki">Вся вики ${icon('arrow', 'icon--sm')}</a>
-        </div>
-        <div class="chips reveal" style="gap:10px">
-          ${
-            topKillers.length
-              ? topKillers
-                  .map(
-                    (killer) =>
-                      `<a class="chip" href="${killer.bossSlug ? `#/wiki/${esc(killer.bossSlug)}` : '#/stats'}">
-                  ${icon('skull', 'icon--sm')} ${esc(killer.name)} <span class="count">${fmt(killer.count)}</span>
-                </a>`
-                  )
-                  .join('')
-              : '<span class="panel-link">Пока нет записей — добавьте первую.</span>'
-          }
-        </div>
-      </div>
-    </section>
-
-    <section class="section section--tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <div>
-            <div class="eyebrow">Как это работает</div>
-            <h2 class="section-title">Три шага до <em>бессмертия</em></h2>
-          </div>
-        </div>
-        <div class="how-grid">
-          <article class="how-card panel reveal">
-            <div class="how-num">I</div>
-            <h3>Зарегистрируйтесь</h3>
-            <p>Создайте аккаунт изгнанника. Он нужен только для того, чтобы подписывать записи и вести личную летопись смертей.</p>
-          </article>
-          <article class="how-card panel reveal">
-            <div class="how-num">II</div>
-            <h3>Запишите смерть</h3>
-            <p>Укажите персонажа, класс, уровень, локацию и причину. Чем точнее запись, тем полезнее статистика для всего сообщества.</p>
-          </article>
-          <article class="how-card panel reveal">
-            <div class="how-num">III</div>
-            <h3>Изучите врага</h3>
-            <p>Откройте вики боссов: сопротивления, телеграфы атак и советы. Вернитесь в игру с планом, а не с надеждой.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <div class="cta-band ornate reveal">
-          <div class="cta-band-inner">
-            <div>
-              <div class="eyebrow">Ваша очередь</div>
-              <h2>Смерть — это ещё не <em>конец истории</em></h2>
-              <p>Добавьте свою запись в глобальную летопись. Пусть ваш опыт станет предупреждением для следующего изгнанника — или поводом для смеха над собственной жадностью.</p>
-            </div>
-            <div class="cta-actions">
-              <a class="btn btn-primary" href="${ctaHref}">${icon('plus')} Записать смерть</a>
-              <a class="btn btn-ghost" href="#/wiki">${icon('shield')} Открыть вики</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   `;
 
   return {
@@ -302,6 +291,25 @@ export async function homeView() {
       };
       feed?.addEventListener('click', onFeedClick);
 
+      const ladderBody = root.querySelector('#home-ladder');
+      const ladderById = new Map(topLadder.map((item) => [item.id, item]));
+      const onLadderClick = (event) => {
+        const row = event.target.closest('[data-death-id]');
+        if (!row) return;
+        const item = ladderById.get(row.dataset.deathId);
+        if (item) openDeathModal(item);
+      };
+      const onLadderKey = (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const row = event.target.closest('tr[data-death-id]');
+        if (!row) return;
+        event.preventDefault();
+        const item = ladderById.get(row.dataset.deathId);
+        if (item) openDeathModal(item);
+      };
+      ladderBody?.addEventListener('click', onLadderClick);
+      ladderBody?.addEventListener('keydown', onLadderKey);
+
       const updateFeed = async () => {
         try {
           const data = await api.deaths({ limit: 6 });
@@ -319,6 +327,8 @@ export async function homeView() {
       return () => {
         window.clearInterval(interval);
         feed?.removeEventListener('click', onFeedClick);
+        ladderBody?.removeEventListener('click', onLadderClick);
+        ladderBody?.removeEventListener('keydown', onLadderKey);
       };
     }
   };

@@ -13,7 +13,8 @@ export const ACTS = [
   { id: 1, name: 'Акт I', region: 'Огам', color: '#7f8f6a' },
   { id: 2, name: 'Акт II', region: 'Вастири', color: '#b08a52' },
   { id: 3, name: 'Акт III', region: 'Утзаал', color: '#5f8f8a' },
-  { id: 4, name: 'Атлас', region: 'Эндгейм', color: '#8f5f6a' }
+  { id: 4, name: 'Акт IV', region: 'Нгамакануи', color: '#4a9a6a' },
+  { id: 5, name: 'Атлас', region: 'Эндгейм', color: '#8f5f6a' }
 ];
 
 export const LOCATIONS = [
@@ -55,13 +56,25 @@ export const LOCATIONS = [
   { name: 'Apex of Filth', act: 3, level: 37, weight: 5 },
   { name: 'Temple of Topec', act: 3, level: 38, weight: 3 },
   { name: 'The Black Chambers', act: 3, level: 40, weight: 6 },
+  // Act IV — Ngamakanui (Karui archipelago)
+  { name: 'Isle of Kin', act: 4, level: 43, weight: 4 },
+  { name: 'Volcanic Warrens', act: 4, level: 44, weight: 4 },
+  { name: "Journey's End", act: 4, level: 46, weight: 4 },
+  { name: 'Whakapanu Island', act: 4, level: 45, weight: 3 },
+  { name: 'Singing Caverns', act: 4, level: 47, weight: 4 },
+  { name: 'Halls of the Dead', act: 4, level: 48, weight: 3 },
+  { name: 'Solitary Confinement', act: 4, level: 48, weight: 3 },
+  { name: 'Shrike Island', act: 4, level: 49, weight: 3 },
+  { name: 'Arastas', act: 4, level: 50, weight: 4 },
+  { name: 'The Excavation', act: 4, level: 51, weight: 4 },
+  { name: 'Heart of the Tribe', act: 4, level: 52, weight: 6 },
   // Atlas / endgame
-  { name: 'The Burning Monolith', act: 4, level: 70, weight: 5 },
-  { name: 'Trial of Chaos', act: 4, level: 68, weight: 4 },
-  { name: 'Trial of the Sekhemas — Endgame', act: 4, level: 68, weight: 4 },
-  { name: 'Atlas: Graveblood Manor', act: 4, level: 72, weight: 3 },
-  { name: 'Atlas: Twisted Domain', act: 4, level: 74, weight: 3 },
-  { name: 'Atlas: Sunken Citadel', act: 4, level: 73, weight: 2 }
+  { name: 'The Burning Monolith', act: 5, level: 70, weight: 5 },
+  { name: 'Trial of Chaos', act: 5, level: 68, weight: 4 },
+  { name: 'Trial of the Sekhemas — Endgame', act: 5, level: 68, weight: 4 },
+  { name: 'Atlas: Graveblood Manor', act: 5, level: 72, weight: 3 },
+  { name: 'Atlas: Twisted Domain', act: 5, level: 74, weight: 3 },
+  { name: 'Atlas: Sunken Citadel', act: 5, level: 73, weight: 2 }
 ];
 
 export const CAUSE_TYPES = {
@@ -205,5 +218,6 @@ export const ACT_LEVELS = {
   1: { min: 2, max: 21 },
   2: { min: 21, max: 33 },
   3: { min: 31, max: 46 },
-  4: { min: 55, max: 90 }
+  4: { min: 42, max: 52 },
+  5: { min: 55, max: 90 }
 };

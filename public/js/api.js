@@ -63,5 +63,7 @@ export const api = {
   reportDeath: (payload) => request('/api/deaths', { method: 'POST', body: payload }),
   register: (payload) => request('/api/auth/register', { method: 'POST', body: payload }),
   login: (payload) => request('/api/auth/login', { method: 'POST', body: payload }),
-  logout: () => request('/api/auth/logout', { method: 'POST', body: {} })
+  logout: () => request('/api/auth/logout', { method: 'POST', body: {} }),
+  setAvatar: (avatar) => request('/api/auth/avatar', { method: 'POST', body: { avatar } }),
+  setAvatarUpload: (data) => request('/api/auth/avatar/upload', { method: 'POST', body: { data } })
 };

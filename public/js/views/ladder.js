@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { ensureMeta, isAuthed } from '../state.js';
-import { esc, fmt, icon, timeAgo, openDeathModal, actName, emptyState, debounce } from '../ui.js';
+import { esc, fmt, icon, timeAgo, openDeathModal, actName, emptyState, debounce, ownerAvatar } from '../ui.js';
 
 const SHOWN_LIMIT = 100;
 
@@ -17,7 +17,7 @@ function ownerCell(item) {
   if (!item.owner) {
     return '<span class="owner-cell owner-cell--empty">неизвестный изгнанник</span>';
   }
-  return `<span class="owner-cell">${icon('user', 'icon--sm')} ${esc(item.owner)}</span>`;
+  return `<span class="owner-cell">${ownerAvatar(item)} ${esc(item.owner)}</span>`;
 }
 
 function ladderRow(item) {

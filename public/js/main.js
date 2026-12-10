@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { app, ensureMe, setMe } from './state.js';
-import { esc, icon, pageLoader, initReveals, animateCounters, toast, closeModal } from './ui.js';
+import { esc, icon, pageLoader, initReveals, animateCounters, toast, closeModal, avatarFor } from './ui.js';
 import { initEmbers } from './ambient.js';
 import { homeView } from './views/home.js';
 import { statsView } from './views/stats.js';
@@ -40,7 +40,7 @@ function renderHeader() {
         ${icon('plus')}<span class="btn-report-label">Записать смерть</span>
       </a>
       <a class="header-user" href="#/account" title="Личный кабинет">
-        <span class="avatar">${esc(app.me.username.charAt(0))}</span>
+        ${avatarFor(app.me, 'avatar')}
         <span class="name">${esc(app.me.username)}</span>
         ${icon('chevron')}
       </a>

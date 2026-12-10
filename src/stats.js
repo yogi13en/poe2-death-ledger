@@ -46,6 +46,8 @@ export function presentDeath(death) {
     createdAt: death.createdAt,
     ownerId: death.userId || null,
     owner: owner?.username || null,
+    ownerAvatar: owner?.avatar || null,
+    ownerAvatarFile: owner?.avatarFile || null,
     reported: Boolean(death.userId)
   };
 }
