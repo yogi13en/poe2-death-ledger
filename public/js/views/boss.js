@@ -113,7 +113,7 @@ export async function bossView({ params }) {
   if (!boss) return notFound();
   const art = bossArt(boss.slug);
 
-  const sorted = [...bosses].sort((a, b) => a.act - b.act || b.difficulty - a.difficulty || a.name.localeCompare(b.name));
+  const sorted = [...bosses].sort((a, b) => a.act - b.act || a.level - b.level || a.name.localeCompare(b.name));
   const index = sorted.findIndex((item) => item.slug === boss.slug);
   const prev = index > 0 ? sorted[index - 1] : null;
   const next = index >= 0 && index < sorted.length - 1 ? sorted[index + 1] : null;

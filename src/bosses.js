@@ -2,6 +2,8 @@
 // справочный характер: после крупных патчей сопротивления и поведение
 // боссов могут меняться.
 
+import { ACT_BOSSES } from './bosses-mini.js';
+
 export const ELEMENTS = {
   fire: { label: 'Огонь', color: '#e07a3e', glyph: 'flame' },
   cold: { label: 'Холод', color: '#74c9e8', glyph: 'snow' },
@@ -1088,6 +1090,8 @@ export const BOSSES = [
     seedWeight: 14
   }
 ];
+
+BOSSES.push(...ACT_BOSSES);
 
 export const BOSS_BY_SLUG = new Map(BOSSES.map((boss) => [boss.slug, boss]));
 export const BOSS_BY_NAME = new Map(BOSSES.map((boss) => [boss.name, boss]));

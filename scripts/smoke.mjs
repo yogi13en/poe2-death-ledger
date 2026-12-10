@@ -65,6 +65,15 @@ check('ladder: owners count', Number.isFinite(ladderBefore.data.owners));
 const bosses = await call('/api/bosses');
 check('bosses: list', bosses.data.bosses.length >= 10);
 check('bosses: vulnerabilities', bosses.data.bosses.some((boss) => boss.vulnerabilities.length));
+check(
+  'bosses: acts I-III covered',
+  [1, 2, 3].every((act) => bosses.data.bosses.some((boss) => boss.act === act))
+);
+check('bosses: mini-bosses present', bosses.data.bosses.some((boss) => boss.kind === 'Мини-босс'));
+check(
+  'bosses: complete dossiers',
+  bosses.data.bosses.every((boss) => boss.phases?.length && boss.phases.every((phase) => phase.attacks?.length))
+);
 
 const page = await call('/api/deaths?limit=6&page=1');
 check(

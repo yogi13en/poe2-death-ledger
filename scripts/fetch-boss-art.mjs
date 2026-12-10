@@ -5,6 +5,7 @@
 // фанатском проекте со ссылкой на источник.
 
 import { mkdir, writeFile } from 'node:fs/promises';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,7 +29,29 @@ const ART = [
   ['ignagduk-the-bog-witch', '7/7b/Ignagduk%2C_the_Bog_Witch.jpg'],
   ['blackjaw-the-remnant', 'f/fd/Blackjaw%2C_the_Remnant.jpg'],
   ['queen-of-filth', '9/9b/The_Queen_of_Filth.jpg'],
-  ['mektul-the-forgemaster', '0/0f/Mektul%2C_the_Forgemaster.jpg']
+  ['mektul-the-forgemaster', '0/0f/Mektul%2C_the_Forgemaster.jpg'],
+  // Мини-боссы актов I–III.
+  ['the-bloated-miller', '4/47/The_Bloated_Miller.jpg'],
+  ['beira-of-the-rotten-pack', 'd/d4/Beira_of_the_Rotten_Pack.jpg'],
+  ['the-brambleghast', '2/26/The_Brambleghast.jpg'],
+  ['the-rotten-druid', '9/94/The_Rotten_Druid.jpg'],
+  ['the-king-in-the-mists', '3/3a/The_King_in_the_Mists.jpg'],
+  ['lachlann-of-endless-lament', '4/46/Lachlann_of_Endless_Lament.jpg'],
+  ['asinia-the-praetors-consort', 'c/c4/Asinia%2C_the_Praetor%27s_Consort.jpg'],
+  ['draven-the-eternal-praetor', 'f/fc/Draven%2C_the_Eternal_Praetor.jpg'],
+  ['candlemass-the-living-rite', '9/99/Candlemass%2C_the_Living_Rite.jpg'],
+  ['kabala-constrictor-queen', 'a/aa/Kabala%2C_Constrictor_Queen.jpg'],
+  ['rudja-the-dread-engineer', 'c/c8/Rudja%2C_the_Dread_Engineer.jpg'],
+  ['azarian-the-forsaken-son', 'd/dd/Azarian%2C_the_Forsaken_Son.jpg'],
+  ['ekbab-ancient-steed', '2/2b/Ekbab%2C_Ancient_Steed.jpg'],
+  ['iktab-the-deathlord', '0/00/Iktab%2C_the_Deathlord.jpg'],
+  ['tor-gul-the-defiler', 'd/db/Tor_Gul%2C_the_Defiler.jpg'],
+  ['rootdredge', '6/69/Rootdredge.jpg'],
+  ['mighty-silverfist', '2/2e/Mighty_Silverfist.jpg'],
+  ['xyclucian-the-chimera', '7/7f/Xyclucian%2C_the_Chimera.jpg'],
+  ['zicoatl-warden-of-the-core', '4/44/Zicoatl%2C_Warden_of_the_Core.jpg'],
+  ['ketzuli-high-priest-of-the-sun', 'c/ce/Ketzuli%2C_High_Priest_of_the_Sun.jpg'],
+  ['viper-napuatzi', '0/0a/Viper_Napuatzi.jpg']
 ];
 
 function dimensions(buffer, ext) {
@@ -59,20 +82,35 @@ function dimensions(buffer, ext) {
 
 await mkdir(outDir, { recursive: true });
 
+const attempts = 5;
+const force = process.argv.includes('--force');
+
 for (const [slug, relative] of ART) {
   const url = SOURCE + relative;
-  const response = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; DeathLedger/1.0)' } });
-  if (!response.ok) {
-    throw new Error(`${slug}: HTTP ${response.status} for ${url}`);
-  }
-  const buffer = Buffer.from(await response.arrayBuffer());
   const ext = relative.endsWith('.png') ? 'png' : 'jpg';
-  const signature = ext === 'png' ? '89504e47' : 'ffd8ff';
-  if (buffer.subarray(0, ext === 'png' ? 4 : 3).toString('hex') !== signature) {
-    throw new Error(`${slug}: ожидалось изображение, пришёл ${response.headers.get('content-type')}`);
+  const file = path.join(outDir, `${slug}.${ext}`);
+  if (!force && existsSync(file) && statSync(file).size > 4096) {
+    console.log(`${slug}.${ext} — уже есть, пропуск`);
+    continue;
+  }
+  let response = null;
+  let buffer = null;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    response = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; DeathLedger/1.0)' } });
+    if (response.ok) {
+      buffer = Buffer.from(await response.arrayBuffer());
+      const signature = ext === 'png' ? '89504e47' : 'ffd8ff';
+      if (buffer.subarray(0, ext === 'png' ? 4 : 3).toString('hex') === signature) break;
+      buffer = null;
+    }
+    // Wiki иногда отвечает страницей проверки вместо картинки — повторяем.
+    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 1200 * attempt));
+  }
+  if (!buffer) {
+    throw new Error(`${slug}: не удалось скачать изображение (${response?.status} ${response?.headers.get('content-type')})`);
   }
   const { width, height } = dimensions(buffer, ext);
-  const file = path.join(outDir, `${slug}.${ext}`);
   await writeFile(file, buffer);
   console.log(`${slug}.${ext} — ${width}x${height}, ${Math.round(buffer.length / 1024)} KB`);
+  await new Promise((resolve) => setTimeout(resolve, 250));
 }

@@ -51,11 +51,26 @@ function bossCard(boss) {
 }
 
 export async function wikiView() {
-  const [, bosses] = await Promise.all([ensureMeta(), loadBosses()]);
-  const sorted = [...bosses].sort((a, b) => a.act - b.act || b.difficulty - a.difficulty || a.name.localeCompare(b.name));
+  const [meta, bosses] = await Promise.all([ensureMeta(), loadBosses()]);
+  const actMeta = new Map((meta.acts || []).map((act) => [act.id, act]));
+  const groups = [1, 2, 3].map((act) => ({
+    act,
+    info: actMeta.get(act),
+    bosses: bosses
+      .filter((boss) => boss.act === act)
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+  }));
   const totalDeaths = bosses.reduce((sum, boss) => sum + boss.stats.deaths, 0);
+  const deadliest = bosses.slice().sort((a, b) => b.stats.deaths - a.stats.deaths)[0];
+  const hasDeaths = deadliest && deadliest.stats.deaths > 0;
   const actCounts = {};
   for (const boss of bosses) actCounts[boss.act] = (actCounts[boss.act] || 0) + 1;
+
+  const actBlurb = {
+    1: 'Огам: речной берег, Грелвуд, кладбище вечных и поместье графа.',
+    2: 'Вастири: пустыня, шахты Маудуна, усыпальницы и шпили Дешара.',
+    3: 'Утзаал: джунгли, храм Копек и укрепления Ваал.'
+  };
 
   const html = `
     <header class="page-head">
@@ -79,7 +94,7 @@ export async function wikiView() {
             <div class="stat-icon">${icon('shield')}</div>
             <div class="stat-value">${fmt(bosses.length)}</div>
             <div class="stat-label">досье в вики</div>
-            <div class="stat-sub">акты I–III и опциональные боссы</div>
+            <div class="stat-sub">акты I–III: сюжетные и мини-боссы</div>
           </article>
           <article class="stat-card panel">
             <div class="stat-icon">${icon('skull')}</div>
@@ -89,11 +104,9 @@ export async function wikiView() {
           </article>
           <article class="stat-card panel">
             <div class="stat-icon">${icon('crown')}</div>
-            <div class="stat-value" style="font-size:22px;line-height:1.25">${esc(
-              bosses.slice().sort((a, b) => b.stats.deaths - a.stats.deaths)[0]?.name || '—'
-            )}</div>
+            <div class="stat-value" style="font-size:22px;line-height:1.25">${hasDeaths ? esc(deadliest.name) : '—'}</div>
             <div class="stat-label">самый смертоносный</div>
-            <div class="stat-sub">${fmt(bosses.slice().sort((a, b) => b.stats.deaths - a.stats.deaths)[0]?.stats.deaths || 0)} записей</div>
+            <div class="stat-sub">${hasDeaths ? `${fmt(deadliest.stats.deaths)} записей` : 'пока нет записей'}</div>
           </article>
         </div>
 
@@ -114,7 +127,23 @@ export async function wikiView() {
           <span class="filter-count" id="wiki-count">Показано <b>${bosses.length}</b></span>
         </div>
 
-        <div class="wiki-grid" id="wiki-grid">${sorted.map(bossCard).join('')}</div>
+        <div class="wiki-acts" id="wiki-grid">
+          ${groups
+            .map(
+              (group) => `<section class="wiki-act" data-act-section="${group.act}">
+            <div class="wiki-act-head">
+              <div>
+                <div class="eyebrow">Досье акта</div>
+                <h2>${esc(group.info?.name || `Акт ${group.act}`)} — ${esc(group.info?.region || '')}</h2>
+                <p>${esc(actBlurb[group.act] || '')}</p>
+              </div>
+              <span class="wiki-act-count">${group.bosses.length} боссов</span>
+            </div>
+            <div class="wiki-grid">${group.bosses.map(bossCard).join('')}</div>
+          </section>`
+            )
+            .join('')}
+        </div>
         <div id="wiki-empty" hidden>${emptyState('Ничего не найдено', 'Попробуйте другое имя, локацию или стихию.', 'search')}</div>
         <p class="art-credit">${ART_CREDIT}</p>
       </div>
@@ -131,17 +160,26 @@ export async function wikiView() {
       const empty = root.querySelector('#wiki-empty');
       const count = root.querySelector('#wiki-count');
       const cards = [...grid.querySelectorAll('[data-boss-card]')];
+      const sections = [...grid.querySelectorAll('[data-act-section]')];
       let act = '';
 
       const apply = () => {
         const q = search.value.trim().toLowerCase();
         let visible = 0;
+        const sectionHits = new Map(sections.map((section) => [section, 0]));
         for (const card of cards) {
           const matchAct = !act || card.dataset.act === act;
           const matchText = !q || card.dataset.search.includes(q);
           const match = matchAct && matchText;
           card.style.display = match ? '' : 'none';
-          if (match) visible += 1;
+          if (match) {
+            visible += 1;
+            const section = card.closest('[data-act-section]');
+            if (section) sectionHits.set(section, (sectionHits.get(section) || 0) + 1);
+          }
+        }
+        for (const section of sections) {
+          section.hidden = !sectionHits.get(section);
         }
         count.innerHTML = `Показано <b>${visible}</b>`;
         empty.hidden = visible > 0;

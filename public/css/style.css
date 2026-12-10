@@ -2419,6 +2419,54 @@ button {
   margin-left: auto;
 }
 
+.wiki-acts {
+  margin-top: 24px;
+}
+
+.wiki-act + .wiki-act {
+  margin-top: 46px;
+}
+
+.wiki-act-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(200, 169, 106, 0.16);
+}
+
+.wiki-act-head h2 {
+  margin-top: 6px;
+  color: #ece3d3;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.wiki-act-head p {
+  max-width: 640px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.wiki-act-count {
+  flex: none;
+  padding-bottom: 3px;
+  color: var(--gold-dim);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.wiki-act .wiki-grid {
+  margin-top: 18px;
+}
+
 .wiki-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4327,6 +4375,20 @@ button {
 
   .wiki-grid {
     grid-template-columns: 1fr;
+  }
+
+  .wiki-act-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .wiki-act-count {
+    padding-bottom: 0;
+  }
+
+  .wiki-act + .wiki-act {
+    margin-top: 34px;
   }
 
   .wiki-toolbar .chips {
