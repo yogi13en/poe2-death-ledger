@@ -431,6 +431,16 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, uptime: Math.round(process.uptime()), deaths: getDb().deaths.length });
 });
 
+// Временный экспорт базы для переезда. Без BACKUP_TOKEN маршрут недоступен.
+app.get('/api/backup', (req, res) => {
+  const token = process.env.BACKUP_TOKEN;
+  if (!token || req.get('x-backup-token') !== token) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('application/json').send(JSON.stringify(getDb()));
+});
+
 // ---------- static ----------
 
 const publicDir = path.join(__dirname, 'public');
