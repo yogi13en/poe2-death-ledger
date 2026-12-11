@@ -28,7 +28,7 @@ import {
 import { ACTS, CAUSE_TYPES, CLASSES, LOCATIONS } from './src/game-data.js';
 import { BOSSES, BOSS_BY_SLUG } from './src/bosses.js';
 import { BONUS_BY_ID, BONUS_GROUPS, BONUS_TOTAL, BONUSES } from './src/bonuses.js';
-import { fetchCharacters, normalizeAccount, PoeImportError } from './src/poe-characters.js';
+import { diffHardcore, fetchCharacters, normalizeAccount, PoeImportError } from './src/poe-characters.js';
 import { bossDeathStats, buildLadder, buildStats, filterDeaths, presentDeath } from './src/stats.js';
 import { generateLiveDeath } from './src/seed.js';
 
@@ -284,7 +284,8 @@ app.post('/api/auth/register', registerLimiter, async (req, res, next) => {
       createdAt: now,
       lastLoginAt: now,
       bonuses: [],
-      poeAccount: null
+      poeAccount: null,
+      pendingDeaths: []
     };
 
     const db = getDb();
@@ -471,15 +472,48 @@ app.post('/api/auth/bonuses', (req, res) => {
 
 function poeAccountView(user) {
   const saved = user.poeAccount;
+  const pending = Array.isArray(user.pendingDeaths) ? user.pendingDeaths : [];
   if (!saved) {
-    return { account: null, characters: [], updatedAt: null, source: 'poe.ninja' };
+    return { account: null, characters: [], updatedAt: null, pending, source: 'poe.ninja' };
   }
   return {
     account: saved.tag || null,
     characters: Array.isArray(saved.characters) ? saved.characters : [],
     updatedAt: saved.updatedAt || null,
+    pending,
     source: 'poe.ninja'
   };
+}
+
+// Обновляет список персонажей и снимок хардкорных персонажей. Исчезнувшие
+// HC-персонажи помещаются в очередь «уточнить детали смерти».
+function applyPoeFetch(user, account, characters) {
+  const { candidates, watch } = diffHardcore(user.poeAccount?.watch, characters);
+  const pending = Array.isArray(user.pendingDeaths) ? user.pendingDeaths : [];
+  for (const candidate of candidates) {
+    if (pending.some((item) => item.key === candidate.key)) continue;
+    pending.push({
+      id: uid('poe_'),
+      key: candidate.key,
+      character: candidate.name,
+      classId: candidate.classId,
+      className: candidate.className,
+      level: candidate.level,
+      league: candidate.league,
+      detectedAt: candidate.detectedAt
+    });
+  }
+  user.pendingDeaths = pending;
+  user.poeAccount = {
+    ...user.poeAccount,
+    tag: account.tag,
+    name: account.name,
+    discriminator: account.discriminator,
+    characters,
+    watch,
+    updatedAt: new Date().toISOString()
+  };
+  save();
 }
 
 app.get('/api/auth/poe', (req, res) => {
@@ -505,12 +539,7 @@ app.post('/api/auth/poe', poeImportLimiter, async (req, res, next) => {
         return res.status(400).json({ error: 'Аккаунт Path of Exile не привязан.' });
       }
       const characters = await fetchCharacters(account, { force: true });
-      req.user.poeAccount = {
-        ...req.user.poeAccount,
-        characters,
-        updatedAt: new Date().toISOString()
-      };
-      save();
+      applyPoeFetch(req.user, account, characters);
       return res.json(poeAccountView(req.user));
     }
 
@@ -520,14 +549,7 @@ app.post('/api/auth/poe', poeImportLimiter, async (req, res, next) => {
     }
 
     const characters = await fetchCharacters(account, { force: true });
-    req.user.poeAccount = {
-      tag: account.tag,
-      name: account.name,
-      discriminator: account.discriminator,
-      characters,
-      updatedAt: new Date().toISOString()
-    };
-    save();
+    applyPoeFetch(req.user, account, characters);
     res.json(poeAccountView(req.user));
   } catch (error) {
     if (error instanceof PoeImportError) {
@@ -536,6 +558,73 @@ app.post('/api/auth/poe', poeImportLimiter, async (req, res, next) => {
     next(error);
   }
 });
+
+// Подтверждение или отклонение автоматически обнаруженной смерти.
+app.post('/api/auth/poe/deaths', deathLimiter, (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+
+  const id = clean(req.body?.id, 40);
+  const action = String(req.body?.action || '');
+  const pending = Array.isArray(req.user.pendingDeaths) ? req.user.pendingDeaths : [];
+  const index = pending.findIndex((item) => item.id === id);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Запись о смерти не найдена.' });
+  }
+  const item = pending[index];
+
+  if (action === 'dismiss') {
+    pending.splice(index, 1);
+    save();
+    return res.json({ pending: poeAccountView(req.user).pending });
+  }
+
+  const check = validateDeathInput({
+    character: item.character,
+    class: clean(req.body?.class, 32) || item.classId,
+    level: item.level,
+    location: req.body?.location,
+    causeType: req.body?.causeType,
+    cause: req.body?.cause,
+    killer: req.body?.killer,
+    note: req.body?.note
+  });
+  if (check.error) {
+    return res.status(400).json({ error: check.error });
+  }
+
+  const death = createDeathRecord(req.user.id, check.value, { auto: true });
+  addDeath(death);
+  pending.splice(index, 1);
+  save();
+  res.status(201).json({ death: presentDeath(death), pending: poeAccountView(req.user).pending });
+});
+
+// ---------- фоновый опрос привязанных аккаунтов ----------
+
+const POE_POLL_MS = Number(process.env.POE_POLL_MS) || 10 * 60 * 1000;
+
+let poePolling = false;
+async function pollHardcoreDeaths() {
+  if (poePolling) return;
+  poePolling = true;
+  try {
+    const users = getDb().users.filter((user) => user.poeAccount?.tag);
+    for (const user of users) {
+      const account = normalizeAccount(user.poeAccount.tag);
+      if (!account) continue;
+      try {
+        const characters = await fetchCharacters(account, { force: true });
+        applyPoeFetch(user, account, characters);
+      } catch (error) {
+        // Временно недоступный аккаунт пропускаем — попробуем в следующем цикле.
+        if (!(error instanceof PoeImportError)) console.error('[poe-poll]', error);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1200).unref());
+    }
+  } finally {
+    poePolling = false;
+  }
+}
 
 // ---------- stats ----------
 
@@ -559,54 +648,45 @@ app.get('/api/me/deaths', (req, res) => {
   res.json({ deaths, stats: statsForUser(req.user.id) });
 });
 
-app.post('/api/deaths', deathLimiter, (req, res) => {
-  if (!req.user) {
-    return res.status(401).json({ error: 'Войдите, чтобы добавить запись в летопись.' });
-  }
-
-  const character = clean(req.body?.character, 24);
-  const classId = clean(req.body?.class, 32);
-  const level = Number(req.body?.level);
-  const locationName = clean(req.body?.location, 60);
-  const causeType = clean(req.body?.causeType, 20);
-  const cause = clean(req.body?.cause, 80);
-  const killer = clean(req.body?.killer, 60);
-  const note = clean(req.body?.note, 240);
+function validateDeathInput(body) {
+  const character = clean(body?.character, 24);
+  const classId = clean(body?.class, 32);
+  const level = Number(body?.level);
+  const locationName = clean(body?.location, 60);
+  const causeType = clean(body?.causeType, 20);
+  const cause = clean(body?.cause, 80);
+  const killer = clean(body?.killer, 60);
+  const note = clean(body?.note, 240);
 
   if (!CHARACTER_RE.test(character)) {
-    return res.status(400).json({
-      error: 'Имя персонажа: 2–24 символа (буквы, цифры, пробел, дефис, апостроф).'
-    });
+    return { error: 'Имя персонажа: 2–24 символа (буквы, цифры, пробел, дефис, апостроф).' };
   }
   if (!CLASSES.some((item) => item.id === classId)) {
-    return res.status(400).json({ error: 'Выберите класс персонажа.' });
+    return { error: 'Выберите класс персонажа.' };
   }
   if (!Number.isInteger(level) || level < 1 || level > 100) {
-    return res.status(400).json({ error: 'Уровень должен быть от 1 до 100.' });
+    return { error: 'Уровень должен быть от 1 до 100.' };
   }
   const location = LOCATIONS.find((item) => item.name === locationName);
   if (!location) {
-    return res.status(400).json({ error: 'Выберите локацию из списка.' });
+    return { error: 'Выберите локацию из списка.' };
   }
   if (!CAUSE_TYPES[causeType]) {
-    return res.status(400).json({ error: 'Выберите тип причины смерти.' });
+    return { error: 'Выберите тип причины смерти.' };
   }
   if (cause.length < 2) {
-    return res.status(400).json({ error: 'Опишите причину смерти (минимум 2 символа).' });
+    return { error: 'Опишите причину смерти (минимум 2 символа).' };
   }
   if (killer.length < 2) {
-    return res.status(400).json({ error: 'Укажите, кто или что стало источником смерти.' });
+    return { error: 'Укажите, кто или что стало источником смерти.' };
   }
 
-  const now = Date.now();
-  const reportCount = getDb().deaths.filter(
-    (death) => death.userId === req.user.id && now - new Date(death.createdAt).getTime() < 3600000
-  ).length;
-  if (reportCount >= 25) {
-    return res.status(429).json({ error: 'Слишком много записей за час. Дайте летописи остыть.' });
-  }
+  return { value: { character, classId, level, location, causeType, cause, killer, note } };
+}
 
-  const death = {
+function createDeathRecord(userId, values, { auto = false } = {}) {
+  const { character, classId, level, location, causeType, cause, killer, note } = values;
+  return {
     id: uid('dth_'),
     character,
     class: classId,
@@ -617,10 +697,31 @@ app.post('/api/deaths', deathLimiter, (req, res) => {
     cause,
     killer,
     note,
-    userId: req.user.id,
-    createdAt: new Date(now).toISOString()
+    auto,
+    userId,
+    createdAt: new Date().toISOString()
   };
+}
 
+app.post('/api/deaths', deathLimiter, (req, res) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Войдите, чтобы добавить запись в летопись.' });
+  }
+
+  const check = validateDeathInput(req.body);
+  if (check.error) {
+    return res.status(400).json({ error: check.error });
+  }
+
+  const now = Date.now();
+  const reportCount = getDb().deaths.filter(
+    (death) => death.userId === req.user.id && now - new Date(death.createdAt).getTime() < 3600000
+  ).length;
+  if (reportCount >= 25) {
+    return res.status(429).json({ error: 'Слишком много записей за час. Дайте летописи остыть.' });
+  }
+
+  const death = createDeathRecord(req.user.id, check.value);
   addDeath(death);
   res.status(201).json({ death: presentDeath(death) });
 });
@@ -720,6 +821,15 @@ if (SIMULATE) {
   };
   tick();
 }
+
+// Отслеживание смертей в Hardcore: первый опрос через минуту после старта,
+// далее — по интервалу POE_POLL_MS (по умолчанию 10 минут).
+setTimeout(() => {
+  pollHardcoreDeaths().catch(() => {});
+}, 60 * 1000).unref();
+setInterval(() => {
+  pollHardcoreDeaths().catch(() => {});
+}, POE_POLL_MS).unref();
 
 function shutdown() {
   server.close(() => process.exit(0));

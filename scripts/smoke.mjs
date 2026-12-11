@@ -100,8 +100,14 @@ check('me', me.data.user?.username === username);
 
 const poeEmpty = await call('/api/auth/poe');
 check('poe: empty state', poeEmpty.status === 200 && poeEmpty.data.account === null);
+check('poe: pending list present', Array.isArray(poeEmpty.data.pending));
 const poeBad = await call('/api/auth/poe', { method: 'POST', body: { account: 'not-an-account' } });
 check('poe: invalid account rejected', poeBad.status === 400);
+const poeDeathMissing = await call('/api/auth/poe/deaths', {
+  method: 'POST',
+  body: { id: 'poe_missing', action: 'dismiss' }
+});
+check('poe: missing pending death rejected', poeDeathMissing.status === 404);
 
 const duplicate = await call('/api/auth/register', {
   method: 'POST',

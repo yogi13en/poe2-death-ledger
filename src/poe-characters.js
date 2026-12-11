@@ -101,7 +101,9 @@ export async function fetchCharacters(account, { force = false } = {}) {
   const slug = encodeURIComponent(`${account.name}-${account.discriminator}`);
   let response;
   try {
-    response = await fetch(`${API_BASE}/${slug}/1`, {
+    // Версия 0 отдаёт актуальный список персонажей (старые версии — это
+    // исторические снимки, в которых часть персонажей может отсутствовать).
+    response = await fetch(`${API_BASE}/${slug}/0`, {
       headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT)
     });
@@ -114,6 +116,12 @@ export async function fetchCharacters(account, { force = false } = {}) {
     throw new PoeImportError(
       'Аккаунт не найден. Проверьте ник и дискриминатор — например, Name#1234.',
       404
+    );
+  }
+  if (response.status === 401) {
+    throw new PoeImportError(
+      'Профиль скрыт в настройках Path of Exile. Откройте его, чтобы загрузить персонажей.',
+      401
     );
   }
   if (!response.ok) {
@@ -148,4 +156,51 @@ export async function fetchCharacters(account, { force = false } = {}) {
 export function clearCharactersCache(account) {
   if (!account) return;
   cache.delete(account.tag.toLowerCase());
+}
+
+// Лига считается хардкорной, если в названии есть «Hardcore» или «HC»
+// (Hardcore, Hardcore SSF, HC SSF Covens и т.п.).
+export function isHardcoreLeague(league) {
+  if (!league) return false;
+  const value = String(league);
+  return /hardcore/i.test(value) || /\bHC\b/i.test(value);
+}
+
+// Сравнивает прошлый снимок хардкорных персонажей со свежим списком.
+// Исчезновение персонажа фиксируется только после двух подряд пропусков —
+// это защищает от ложных срабатываний при переиндексации poe.ninja.
+export function diffHardcore(prevWatch, characters) {
+  const previous = prevWatch && typeof prevWatch === 'object' ? prevWatch : {};
+  const seen = new Set();
+  const watch = {};
+  const candidates = [];
+  const now = new Date().toISOString();
+
+  for (const character of characters || []) {
+    if (!character?.name || !isHardcoreLeague(character.league)) continue;
+    const key = `${character.name}|${character.league}`;
+    seen.add(key);
+    const existing = previous[key];
+    watch[key] = {
+      name: character.name,
+      classId: character.classId || null,
+      className: character.className || null,
+      level: character.level || 0,
+      league: character.league,
+      seenAt: existing?.seenAt || now,
+      misses: 0
+    };
+  }
+
+  for (const [key, info] of Object.entries(previous)) {
+    if (seen.has(key)) continue;
+    const misses = (info.misses || 0) + 1;
+    if (misses >= 2) {
+      candidates.push({ ...info, key, detectedAt: now });
+    } else {
+      watch[key] = { ...info, misses };
+    }
+  }
+
+  return { candidates, watch };
 }

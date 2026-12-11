@@ -180,7 +180,7 @@ function deathRow(death) {
       <div class="death-char">
         ${classAvatar(death)}
         <span>
-          <span class="char-name">${esc(death.character)}${death.reported ? `<span class="reported-mark" title="Добавлено участником">${icon('check', 'icon--sm')} вручную</span>` : ''}</span>
+          <span class="char-name">${esc(death.character)}${death.auto ? `<span class="reported-mark" title="Обнаружено автоматически">${icon('spark', 'icon--sm')} авто</span>` : death.reported ? `<span class="reported-mark" title="Добавлено участником">${icon('check', 'icon--sm')} вручную</span>` : ''}</span>
           <span class="char-class">${esc(death.className)}</span>
         </span>
       </div>

@@ -4182,6 +4182,92 @@ button {
   }
 }
 
+.poe-pending-panel {
+  margin-top: 20px;
+  border-color: rgba(190, 90, 70, 0.35);
+}
+
+.poe-pending-intro {
+  padding: 14px 22px 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.poe-pending-item {
+  margin: 14px 22px;
+  padding: 16px;
+  border: 1px solid rgba(200, 169, 106, 0.16);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.poe-pending-item + .poe-pending-item {
+  margin-top: 0;
+}
+
+.poe-pending-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.poe-pending-head-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.poe-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid rgba(190, 90, 70, 0.35);
+  border-radius: 999px;
+  background: rgba(120, 40, 30, 0.18);
+  color: #dba08a;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.poe-pending-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.poe-pending-form .field:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.poe-pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .poe-pending-form {
+    grid-template-columns: 1fr;
+  }
+
+  .poe-pending-head {
+    flex-wrap: wrap;
+  }
+
+  .poe-pending-badge {
+    margin-left: auto;
+  }
+}
+
 .avatar-upload {
   display: flex;
   align-items: center;

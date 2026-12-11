@@ -37,7 +37,7 @@ function myTable(deaths) {
               <td>
                 <div class="death-char">
                   ${classAvatar(death)}
-                  <span><span class="char-name">${esc(death.character)}</span><span class="char-class">${esc(death.className)}${death.owner ? ` · ${icon('user', 'icon--sm')} ${esc(death.owner)}` : ''}</span></span>
+                  <span><span class="char-name">${esc(death.character)}${death.auto ? `<span class="reported-mark" title="Обнаружено автоматически">${icon('spark', 'icon--sm')} авто</span>` : ''}</span><span class="char-class">${esc(death.className)}${death.owner ? ` · ${icon('user', 'icon--sm')} ${esc(death.owner)}` : ''}</span></span>
                 </div>
               </td>
               <td><span class="level-pill">${esc(death.level)}<small>ур.</small></span></td>
@@ -119,6 +119,90 @@ function poePanel(state, meta) {
   </article>`;
 }
 
+function locationOptions(locationsByAct) {
+  return locationsByAct
+    .map(
+      (act) => `<optgroup label="${esc(act.name)} — ${esc(act.region)}">
+        ${act.locations
+          .map((location) => `<option value="${esc(location.name)}">${esc(location.name)} · ${location.level} ур.</option>`)
+          .join('')}
+      </optgroup>`
+    )
+    .join('');
+}
+
+function poePendingItem(item, meta, locationsByAct) {
+  const className = item.classId
+    ? (meta.classes.find((cls) => cls.id === item.classId)?.name || item.className)
+    : item.className;
+  const classField = item.classId
+    ? ''
+    : `<label class="field">
+        <span class="field-label">Класс</span>
+        <select class="select" name="class" required>
+          <option value="" disabled selected>Выберите класс…</option>
+          ${meta.classes.map((cls) => `<option value="${cls.id}">${esc(cls.name)}</option>`).join('')}
+        </select>
+      </label>`;
+  return `<form class="poe-pending-item" data-poe-pending="${esc(item.id)}" novalidate>
+    <div class="poe-pending-head">
+      ${classAvatar({ classId: item.classId, className: className || '', character: item.character }, 'char-avatar')}
+      <div class="poe-pending-head-info">
+        <span class="poe-char-name">${esc(item.character)}</span>
+        <span class="poe-char-meta">${className ? esc(className) : 'класс не распознан'} · <b>${fmt(item.level)}</b> ур. · <span class="poe-char-league">${esc(item.league)}</span></span>
+      </div>
+      <span class="poe-pending-badge">${icon('skull', 'icon--sm')} смерть в Hardcore</span>
+    </div>
+    <div class="poe-pending-form">
+      ${classField}
+      <label class="field">
+        <span class="field-label">Тип причины</span>
+        <select class="select" name="causeType" required>
+          ${meta.causes.map((cause) => `<option value="${cause.id}">${esc(cause.label)}</option>`).join('')}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Где погиб <span>локация</span></span>
+        <select class="select" name="location" required>
+          <option value="" disabled selected>Выберите локацию…</option>
+          ${locationOptions(locationsByAct)}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Кто убил <span>босс, монстр или механика</span></span>
+        <input class="input" type="text" name="killer" maxlength="60" list="killer-suggestions" placeholder="Count Geonor" required />
+      </label>
+      <label class="field">
+        <span class="field-label">Причина смерти <span>до 80 символов</span></span>
+        <input class="input" type="text" name="cause" maxlength="80" placeholder="Волчий наскок" required />
+      </label>
+      <label class="field">
+        <span class="field-label">Последняя мысль <span>необязательно</span></span>
+        <input class="input" type="text" name="note" maxlength="240" placeholder="Необязательно" />
+      </label>
+    </div>
+    <div class="poe-pending-actions">
+      <button class="btn btn-primary btn-sm" type="submit">${icon('plus', 'icon--sm')} Записать в летопись</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-poe-dismiss="${esc(item.id)}">${icon('close', 'icon--sm')} Отклонить</button>
+    </div>
+  </form>`;
+}
+
+function poePendingPanel(pending, meta, locationsByAct) {
+  if (!pending.length) return '';
+  return `<article class="panel ornate poe-pending-panel" id="poe-pending-panel">
+    <div class="panel-head">
+      <div class="panel-title">${icon('warn')} Смерть в Hardcore — уточните детали</div>
+      <span class="panel-link" id="poe-pending-count">${pending.length}</span>
+    </div>
+    <p class="poe-pending-intro">
+      Обнаружена смерть персонажа в Hardcore. Имя, класс и уровень подставлены автоматически — укажите
+      место и причину, чтобы запись попала в общую статистику.
+    </p>
+    <div id="poe-pending-body">${pending.map((item) => poePendingItem(item, meta, locationsByAct)).join('')}</div>
+  </article>`;
+}
+
 function summaryStats(deaths) {
   const avg = deaths.length
     ? Math.round((deaths.reduce((sum, death) => sum + death.level, 0) / deaths.length) * 10) / 10
@@ -195,12 +279,14 @@ export async function accountView() {
       account: null,
       characters: [],
       updatedAt: null,
+      pending: [],
       error: 'Не удалось загрузить подключение Path of Exile.'
     }))
   ]);
   let deaths = mine.deaths || [];
   const bonusDone = new Set(bonusState.done || []);
   let poeState = poeStateRaw;
+  let pending = Array.isArray(poeState?.pending) ? poeState.pending : [];
   const summary = summaryStats(deaths);
   const locationsByAct = meta.acts
     .map((act) => ({
@@ -282,6 +368,8 @@ export async function accountView() {
         ${bonusPanel(bonusData, bonusDone)}
 
         ${poePanel(poeState, meta)}
+
+        <div id="poe-pending-slot">${poePendingPanel(pending, meta, locationsByAct)}</div>
 
         <div class="report-layout">
           <article class="panel ornate report-form">
@@ -602,9 +690,18 @@ export async function accountView() {
       const poeBodyEl = root.querySelector('#poe-body');
       const poeStatusEl = root.querySelector('#poe-status');
       const poeClassNames = new Map((meta.classes || []).map((cls) => [cls.id, cls.name]));
+      const pendingSlot = root.querySelector('#poe-pending-slot');
+
+      const renderPendingPanel = () => {
+        if (pendingSlot) pendingSlot.innerHTML = poePendingPanel(pending, meta, locationsByAct);
+      };
 
       const applyPoeState = (state) => {
         poeState = state;
+        if (state && Array.isArray(state.pending)) {
+          pending = state.pending;
+          renderPendingPanel();
+        }
         if (poeBodyEl) poeBodyEl.innerHTML = poeBody(state, poeClassNames);
         if (poeStatusEl) {
           poeStatusEl.textContent = state?.account || 'не привязан';
@@ -688,6 +785,67 @@ export async function accountView() {
           .then((result) => applyPoeState(result))
           .catch(() => {});
       }
+
+      // Уточнение автоматически обнаруженных смертей в Hardcore
+      pendingSlot?.addEventListener('submit', async (event) => {
+        const pendingForm = event.target.closest('[data-poe-pending]');
+        if (!pendingForm) return;
+        event.preventDefault();
+        const id = pendingForm.dataset.poePending;
+        const item = pending.find((entry) => entry.id === id);
+        const data = Object.fromEntries(new FormData(pendingForm).entries());
+        if (!item?.classId && !data.class) return toast('Выберите класс персонажа.', 'error');
+        if (!data.location) return toast('Выберите локацию.', 'error');
+        if (!String(data.cause || '').trim()) return toast('Опишите причину смерти.', 'error');
+        if (!String(data.killer || '').trim()) return toast('Укажите, кто стал источником смерти.', 'error');
+
+        const submitBtn = pendingForm.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        try {
+          const result = await api.confirmPoeDeath(id, {
+            class: item?.classId || data.class,
+            location: data.location,
+            causeType: data.causeType,
+            cause: data.cause,
+            killer: data.killer,
+            note: data.note || ''
+          });
+          deaths = [result.death, ...deaths];
+          refreshSummary();
+          pending = Array.isArray(result.pending) ? result.pending : pending.filter((entry) => entry.id !== id);
+          renderPendingPanel();
+          toast('Смерть записана в глобальную летопись.', 'success');
+        } catch (err) {
+          if (err.status === 401) {
+            setMe(null);
+            navigate('/login?next=account');
+            return;
+          }
+          toast(err.message || 'Не удалось сохранить запись.', 'error');
+          submitBtn.disabled = false;
+        }
+      });
+
+      pendingSlot?.addEventListener('click', async (event) => {
+        const dismissBtn = event.target.closest('[data-poe-dismiss]');
+        if (!dismissBtn) return;
+        const id = dismissBtn.dataset.poeDismiss;
+        dismissBtn.disabled = true;
+        try {
+          const result = await api.dismissPoeDeath(id);
+          pending = Array.isArray(result.pending) ? result.pending : pending.filter((entry) => entry.id !== id);
+          renderPendingPanel();
+          toast('Смерть отклонена.', 'info');
+        } catch (err) {
+          if (err.status === 401) {
+            setMe(null);
+            navigate('/login?next=account');
+            return;
+          }
+          toast(err.message || 'Не удалось отклонить.', 'error');
+          dismissBtn.disabled = false;
+        }
+      });
 
       // Подсказка причины при выборе известного босса
       killerInput.addEventListener('change', () => {
