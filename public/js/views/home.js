@@ -16,6 +16,20 @@ import {
   classAvatar
 } from '../ui.js';
 
+const STATHAM_QUOTES = [
+  'Упал? Вставай! Встал, Упай!',
+  'Не бойся босса. Босс боится меня.',
+  'Смерть — это не конец. Это рестарт в таверне.',
+  'Я не умру. Я просто перейду в стандарт.',
+  'Ты не проиграл бой. Ты проиграл мне.',
+  'Хардкор не прощает. И я тоже.',
+  'Если видишь телеграф — поздно. Ты его уже видел.',
+  'Флакон пуст. Судьба решена.',
+  'Я не в ладдере. Ладдер во мне.',
+  'Откат — для слабых. Слабым тут не место.',
+  'Ты пал не в бою. Ты просто встретил меня.'
+];
+
 function bossAccent(name) {
   return app.bosses?.find((boss) => boss.name === name)?.accent || '#9a5a4a';
 }
@@ -135,7 +149,7 @@ export async function homeView() {
           <div class="hero-title-center">
             <div class="hero-title-wrap">
               <h1 class="hero-title">
-                <span class="line-2">Упал? Вставай! Встал, Упай!</span>
+                <span class="line-2" id="hero-quote">${esc(STATHAM_QUOTES[0])}</span>
               </h1>
               <p class="hero-credit">Джейсон Стетхем ©</p>
             </div>
@@ -282,6 +296,14 @@ export async function homeView() {
         });
       });
 
+      // Ротация цитат Джейсона Стетхема в шапке
+      const heroQuote = root.querySelector('#hero-quote');
+      let quoteIndex = 0;
+      const quoteInterval = window.setInterval(() => {
+        quoteIndex = (quoteIndex + 1) % STATHAM_QUOTES.length;
+        if (heroQuote) heroQuote.textContent = STATHAM_QUOTES[quoteIndex];
+      }, 15000);
+
       const feed = root.querySelector('#home-feed');
       const onFeedClick = (event) => {
         const item = event.target.closest('[data-death-id]');
@@ -326,6 +348,7 @@ export async function homeView() {
 
       return () => {
         window.clearInterval(interval);
+        window.clearInterval(quoteInterval);
         feed?.removeEventListener('click', onFeedClick);
         ladderBody?.removeEventListener('click', onLadderClick);
         ladderBody?.removeEventListener('keydown', onLadderKey);
