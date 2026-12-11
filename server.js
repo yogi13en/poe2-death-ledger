@@ -549,47 +549,6 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, uptime: Math.round(process.uptime()), deaths: getDb().deaths.length });
 });
 
-// Временный служебный маршрут для разовой очистки данных при переезде.
-// Активен только пока на диске лежит data/admin-token.txt.
-app.post('/api/admin-cleanup', async (req, res) => {
-  const fs = await import('node:fs');
-  const tokenPath = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'admin-token.txt');
-  let expected = '';
-  try {
-    expected = fs.readFileSync(tokenPath, 'utf8').trim();
-  } catch {
-    expected = '';
-  }
-  if (!expected || req.get('x-admin-token') !== expected) {
-    return res.status(404).json({ error: 'Not found' });
-  }
-
-  const db = getDb();
-  const junkEmails = new Set(['dup@example.com']);
-  const junkCharacters = new Set(['test1']);
-  const removedUsers = db.users.filter((user) => junkEmails.has(String(user.emailLower)));
-  const removedUserIds = new Set(removedUsers.map((user) => user.id));
-
-  db.users = db.users.filter((user) => !removedUserIds.has(user.id));
-  for (const [key, session] of Object.entries(db.sessions)) {
-    if (!session || removedUserIds.has(session.userId)) delete db.sessions[key];
-  }
-  const before = db.deaths.length;
-  db.deaths = db.deaths.filter(
-    (death) => !removedUserIds.has(death.userId) && !junkCharacters.has(String(death.character).toLowerCase())
-  );
-  cleanupSessions();
-  saveNow();
-
-  res.json({
-    ok: true,
-    removedUsers: removedUsers.map((user) => user.username),
-    removedDeaths: before - db.deaths.length,
-    users: db.users.length,
-    deaths: db.deaths.length
-  });
-});
-
 // ---------- static ----------
 
 const publicDir = path.join(__dirname, 'public');
