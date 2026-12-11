@@ -297,7 +297,7 @@ export async function accountView() {
     .filter((act) => act.locations.length);
 
   const html = `
-    <section class="section section--tight">
+    <section class="section section--tight account-page">
       <div class="container">
         <div class="breadcrumb"><a href="#/">Главная</a><span class="sep">/</span><span class="current">Личный кабинет</span></div>
 

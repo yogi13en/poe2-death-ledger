@@ -3715,6 +3715,11 @@ button {
   margin-top: 20px;
 }
 
+/* Эксперимент: скруглённые углы панелей в личном кабинете */
+.account-page .panel {
+  border-radius: 10px;
+}
+
 .avatar-grid {
   display: flex;
   flex-wrap: wrap;
