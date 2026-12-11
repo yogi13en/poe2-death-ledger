@@ -129,22 +129,18 @@ export function sigil(seed, accent = '#c8a96a', className = '') {
 }
 
 /**
- * Набор предустановленных аватарок-сигилов для профиля.
- * id должен совпадать со списком в server.js (avatar whitelist).
+ * Набор предустановленных аватарок — портреты классов персонажей.
+ * id совпадает с CLASSES в game-data.js и со списком в server.js (avatar whitelist).
  */
 export const AVATARS = [
-  { id: 'gold', label: 'Золото', seed: 'gold', accent: '#c8a96a' },
-  { id: 'ember', label: 'Тлеющий уголь', seed: 'ember', accent: '#c85a3a' },
-  { id: 'blood', label: 'Кровь', seed: 'blood', accent: '#c0564e' },
-  { id: 'wolf', label: 'Волчий знак', seed: 'wolf', accent: '#8f9a7a' },
-  { id: 'filth', label: 'Гниль', seed: 'filth', accent: '#7a9a5a' },
-  { id: 'storm', label: 'Гроза', seed: 'storm', accent: '#5aa8c4' },
-  { id: 'frost', label: 'Иней', seed: 'frost', accent: '#7fb8c4' },
-  { id: 'night', label: 'Ночь', seed: 'night', accent: '#6f7a9a' },
-  { id: 'plague', label: 'Мор', seed: 'plague', accent: '#9a8a4a' },
-  { id: 'iron', label: 'Сталь', seed: 'iron', accent: '#98a0ad' },
-  { id: 'thorn', label: 'Шипы', seed: 'thorn', accent: '#7fa85a' },
-  { id: 'void', label: 'Бездна', seed: 'void', accent: '#9a72c4' }
+  { id: 'warrior', label: 'Воин', icon: '/img/classes/warrior.png' },
+  { id: 'ranger', label: 'Рейнджер', icon: '/img/classes/ranger.png' },
+  { id: 'witch', label: 'Ведьма', icon: '/img/classes/witch.png' },
+  { id: 'sorceress', label: 'Чародейка', icon: '/img/classes/sorceress.png' },
+  { id: 'monk', label: 'Монах', icon: '/img/classes/monk.png' },
+  { id: 'mercenary', label: 'Наёмник', icon: '/img/classes/mercenary.png' },
+  { id: 'huntress', label: 'Охотница', icon: '/img/classes/huntress.png' },
+  { id: 'druid', label: 'Друид', icon: '/img/classes/druid.png' }
 ];
 
 const AVATAR_BY_ID = new Map(AVATARS.map((avatar) => [avatar.id, avatar]));
@@ -155,7 +151,7 @@ export function avatarFor(user, className = 'avatar') {
   }
   const preset = user?.avatar ? AVATAR_BY_ID.get(user.avatar) : null;
   if (preset) {
-    return `<span class="${className} avatar--sigil" aria-hidden="false">${sigil(preset.seed, preset.accent, 'avatar-glyph')}</span>`;
+    return `<span class="${className} avatar--img"><img src="${preset.icon}" alt="${esc(preset.label)}" loading="lazy" /></span>`;
   }
   return `<span class="${className}">${esc((user?.username || '?').charAt(0))}</span>`;
 }

@@ -207,10 +207,9 @@ function validEmail(email) {
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 const CHARACTER_RE = /^[\p{L}\p{N}_'\- ]{2,24}$/u;
 
-// Идентификаторы предустановленных аватарок (совпадает с AVATARS в public/js/ui.js)
+// Идентификаторы предустановленных аватарок-портретов (совпадает с AVATARS в public/js/ui.js)
 const AVATAR_IDS = new Set([
-  'gold', 'ember', 'blood', 'wolf', 'filth', 'storm',
-  'frost', 'night', 'plague', 'iron', 'thorn', 'void'
+  'warrior', 'ranger', 'witch', 'sorceress', 'monk', 'mercenary', 'huntress', 'druid'
 ]);
 
 // Хранение пользовательских аватарок-загрузок

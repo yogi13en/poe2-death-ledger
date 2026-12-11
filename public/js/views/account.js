@@ -338,7 +338,6 @@ export async function accountView() {
         <article class="panel ornate avatar-panel">
           <div class="panel-head">
             <div class="panel-title">${icon('spark')} Аватар изгнанника</div>
-            <span class="panel-link" id="avatar-status">${app.me.avatarFile ? 'свой файл' : app.me.avatar ? 'выбран сигил' : 'буква имени'}</span>
           </div>
 
           <div class="avatar-upload">
@@ -363,7 +362,6 @@ export async function accountView() {
               </button>`
             ).join('')}
           </div>
-          <p class="avatar-note" id="avatar-note">Загрузите свой файл или выберите сигил — аватар виден всем в ладдере и архиве.</p>
         </article>
 
         ${bonusPanel(bonusData, bonusDone)}
@@ -508,7 +506,6 @@ export async function accountView() {
 
       // Смена аватарки
       const avatarGrid = root.querySelector('#avatar-grid');
-      const avatarStatus = root.querySelector('#avatar-status');
       const accountAvatar = root.querySelector('#account-avatar');
       const preview = root.querySelector('#avatar-upload-preview');
       const fileInput = root.querySelector('#avatar-file');
@@ -519,9 +516,6 @@ export async function accountView() {
         setMe(user);
         if (accountAvatar) accountAvatar.innerHTML = avatarFor(user, 'avatar-lg');
         if (preview) preview.innerHTML = avatarFor(user, 'avatar-lg');
-        if (avatarStatus) {
-          avatarStatus.textContent = user.avatarFile ? 'свой файл' : user.avatar ? 'выбран сигил' : 'буква имени';
-        }
         avatarGrid.querySelectorAll('.avatar-option').forEach((el) => {
           const raw = el.dataset.avatar;
           const active = raw === '' ? !user.avatar && !user.avatarFile : user.avatar === raw && !user.avatarFile;
