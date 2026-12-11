@@ -488,7 +488,13 @@ function poeAccountView(user) {
 // Обновляет список персонажей и снимок хардкорных персонажей. Исчезнувшие
 // HC-персонажи помещаются в очередь «уточнить детали смерти».
 function applyPoeFetch(user, account, characters) {
-  const { candidates, watch } = diffHardcore(user.poeAccount?.watch, characters, POE_DEATH_GRACE);
+  const prevWatch = user.poeAccount?.watch;
+  // Пустой список при непустом снимке — почти всегда признак того, что poe.ninja
+  // временно не отдал данные. Не считаем это массовой смертью персонажей.
+  if ((!characters || characters.length === 0) && prevWatch && Object.keys(prevWatch).length > 0) {
+    return;
+  }
+  const { candidates, watch } = diffHardcore(prevWatch, characters, POE_DEATH_GRACE);
   const pending = Array.isArray(user.pendingDeaths) ? user.pendingDeaths : [];
   for (const candidate of candidates) {
     if (pending.some((item) => item.key === candidate.key)) continue;
@@ -601,7 +607,7 @@ app.post('/api/auth/poe/deaths', deathLimiter, (req, res) => {
 
 // ---------- фоновый опрос привязанных аккаунтов ----------
 
-const POE_POLL_MS = Number(process.env.POE_POLL_MS) || 5 * 60 * 1000;
+const POE_POLL_MS = Number(process.env.POE_POLL_MS) || 60 * 1000;
 const POE_DEATH_GRACE = Number(process.env.POE_DEATH_GRACE) || 1;
 
 let poePolling = false;
@@ -824,7 +830,7 @@ if (SIMULATE) {
 }
 
 // Отслеживание смертей в Hardcore: первый опрос через 15 секунд после старта,
-// далее — по интервалу POE_POLL_MS (по умолчанию 5 минут).
+// далее — по интервалу POE_POLL_MS (по умолчанию 60 секунд).
 setTimeout(() => {
   pollHardcoreDeaths().catch(() => {});
 }, 15 * 1000).unref();
