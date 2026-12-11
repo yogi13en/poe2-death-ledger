@@ -4629,6 +4629,7 @@ button {
 .footer-social .social-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   width: 100%;
   gap: 10px;
   margin-bottom: 0;
