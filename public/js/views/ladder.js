@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { ensureMeta, isAuthed } from '../state.js';
-import { esc, fmt, icon, timeAgo, openDeathModal, actName, emptyState, debounce, ownerAvatar } from '../ui.js';
+import { esc, fmt, icon, timeAgo, openDeathModal, actName, emptyState, debounce, ownerAvatar, classAvatar } from '../ui.js';
 
 const SHOWN_LIMIT = 100;
 
@@ -21,13 +21,12 @@ function ownerCell(item) {
 }
 
 function ladderRow(item) {
-  const initial = item.character.trim().charAt(0) || '?';
   const top = item.rank <= 3 ? ` is-top ladder-rank--${item.rank}` : '';
   return `<tr class="${item.rank <= 3 ? 'is-top' : ''}" data-death-id="${esc(item.id)}" tabindex="0" aria-label="Подробнее о персонаже ${esc(item.character)}">
     <td><span class="ladder-rank${top}">${item.rank === 1 ? icon('crown') : ''}${String(item.rank).padStart(2, '0')}</span></td>
     <td>
       <div class="death-char">
-        <span class="char-avatar" style="color:${item.classColor}">${esc(initial)}</span>
+        ${classAvatar(item)}
         <span>
           <span class="char-name">${esc(item.character)}</span>
           <span class="char-class">${esc(item.className)}</span>

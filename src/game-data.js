@@ -1,12 +1,12 @@
 export const CLASSES = [
-  { id: 'warrior', name: 'Воин', color: '#c07845' },
-  { id: 'ranger', name: 'Рейнджер', color: '#7fa85a' },
-  { id: 'witch', name: 'Ведьма', color: '#9a72c4' },
-  { id: 'sorceress', name: 'Чародейка', color: '#5aa8c4' },
-  { id: 'monk', name: 'Монах', color: '#c9b26a' },
-  { id: 'mercenary', name: 'Наёмник', color: '#98a0ad' },
-  { id: 'huntress', name: 'Охотница', color: '#c46c80' },
-  { id: 'druid', name: 'Друид', color: '#7f9a72' }
+  { id: 'warrior', name: 'Воин', color: '#c07845', icon: '/img/classes/warrior.png' },
+  { id: 'ranger', name: 'Рейнджер', color: '#7fa85a', icon: '/img/classes/ranger.png' },
+  { id: 'witch', name: 'Ведьма', color: '#9a72c4', icon: '/img/classes/witch.png' },
+  { id: 'sorceress', name: 'Чародейка', color: '#5aa8c4', icon: '/img/classes/sorceress.png' },
+  { id: 'monk', name: 'Монах', color: '#c9b26a', icon: '/img/classes/monk.png' },
+  { id: 'mercenary', name: 'Наёмник', color: '#98a0ad', icon: '/img/classes/mercenary.png' },
+  { id: 'huntress', name: 'Охотница', color: '#c46c80', icon: '/img/classes/huntress.png' },
+  { id: 'druid', name: 'Друид', color: '#7f9a72', icon: '/img/classes/druid.png' }
 ];
 
 export const ACTS = [

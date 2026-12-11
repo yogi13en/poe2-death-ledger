@@ -11,7 +11,8 @@ import {
   emptyState,
   actName,
   avatarFor,
-  AVATARS
+  AVATARS,
+  classAvatar
 } from '../ui.js';
 
 function myTable(deaths) {
@@ -35,7 +36,7 @@ function myTable(deaths) {
             (death) => `<tr data-death-id="${esc(death.id)}" tabindex="0">
               <td>
                 <div class="death-char">
-                  <span class="char-avatar" style="color:${death.classColor}">${esc(death.character.charAt(0))}</span>
+                  ${classAvatar(death)}
                   <span><span class="char-name">${esc(death.character)}</span><span class="char-class">${esc(death.className)}${death.owner ? ` · ${icon('user', 'icon--sm')} ${esc(death.owner)}` : ''}</span></span>
                 </div>
               </td>

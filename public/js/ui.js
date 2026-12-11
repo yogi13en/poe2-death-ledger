@@ -171,6 +171,33 @@ export function ownerAvatar(death, className = 'owner-avatar') {
   );
 }
 
+const CLASS_ICONS = {
+  warrior: '/img/classes/warrior.png',
+  ranger: '/img/classes/ranger.png',
+  witch: '/img/classes/witch.png',
+  sorceress: '/img/classes/sorceress.png',
+  monk: '/img/classes/monk.png',
+  mercenary: '/img/classes/mercenary.png',
+  huntress: '/img/classes/huntress.png',
+  druid: '/img/classes/druid.png'
+};
+
+export function classIcon(classId) {
+  return CLASS_ICONS[classId] || null;
+}
+
+/**
+ * Аватарка персонажа по классу: официальная иконка класса или буква имени.
+ */
+export function classAvatar(death, className = 'char-avatar') {
+  const icon = classIcon(death?.classId);
+  if (icon) {
+    return `<span class="${className} char-avatar--class" title="${esc(death?.className || '')}"><img src="${icon}" alt="${esc(death?.className || '')}" loading="lazy" /></span>`;
+  }
+  const initial = String(death?.character || '?').trim().charAt(0) || '?';
+  return `<span class="${className}" style="color:${death?.classColor || '#c8b79b'}">${esc(initial)}</span>`;
+}
+
 export function skulls(level, className = '') {
   const total = 5;
   let html = '';

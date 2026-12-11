@@ -10,7 +10,8 @@ import {
   actName,
   debounce,
   emptyState,
-  ownerAvatar
+  ownerAvatar,
+  classAvatar
 } from '../ui.js';
 
 function summaryCard(iconName, value, label, sub, count = true) {
@@ -174,17 +175,17 @@ function actRows(acts) {
 }
 
 function deathRow(death) {
-  const initial = death.character.trim().charAt(0) || '?';
   return `<tr data-death-id="${esc(death.id)}" tabindex="0" aria-label="Подробнее о смерти ${esc(death.character)}">
     <td>
       <div class="death-char">
-        <span class="char-avatar" style="color:${death.classColor}">${esc(initial)}</span>
+        ${classAvatar(death)}
         <span>
           <span class="char-name">${esc(death.character)}${death.reported ? `<span class="reported-mark" title="Добавлено участником">${icon('check', 'icon--sm')} вручную</span>` : ''}</span>
-          <span class="char-class">${esc(death.className)}${death.owner ? ` · <span class="char-owner">${ownerAvatar(death)} ${esc(death.owner)}</span>` : ''}</span>
+          <span class="char-class">${esc(death.className)}</span>
         </span>
       </div>
     </td>
+    <td>${death.owner ? `<span class="owner-cell">${ownerAvatar(death)} ${esc(death.owner)}</span>` : '<span class="owner-cell owner-cell--empty">неизвестный изгнанник</span>'}</td>
     <td><span class="level-pill">${esc(death.level)}<small>ур.</small></span></td>
     <td><div class="cell-location"><b>${esc(death.location)}</b><span>${esc(actName(death.act))}</span></div></td>
     <td><div class="cell-cause"><span class="cause-badge" style="--cause:${death.causeColor}">${esc(death.causeLabel)}</span><b>${esc(death.cause)}</b></div></td>
@@ -224,6 +225,7 @@ function renderResults(data) {
       <thead>
         <tr>
           <th>Персонаж</th>
+          <th>Владелец</th>
           <th>Ур.</th>
           <th>Где погиб</th>
           <th>Причина смерти</th>
