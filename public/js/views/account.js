@@ -170,7 +170,7 @@ function poePendingItem(item, meta, locationsByAct) {
       </label>
       <label class="field">
         <span class="field-label">Кто убил <span>босс, монстр или механика</span></span>
-        <input class="input" type="text" name="killer" maxlength="60" list="killer-suggestions" placeholder="Count Geonor" required />
+        <input class="input" type="text" name="killer" maxlength="60" list="killer-suggestions" placeholder="Граф Геонор" required />
       </label>
       <label class="field">
         <span class="field-label">Причина смерти <span>до 80 символов</span></span>
@@ -423,7 +423,7 @@ export async function accountView() {
 
               <label class="field">
                 <span class="field-label">Кто убил <span>босс, монстр или механика</span></span>
-                <input class="input" type="text" name="killer" maxlength="60" placeholder="Count Geonor" list="killer-suggestions" required />
+                <input class="input" type="text" name="killer" maxlength="60" placeholder="Граф Геонор" list="killer-suggestions" required />
                 <datalist id="killer-suggestions"></datalist>
               </label>
 

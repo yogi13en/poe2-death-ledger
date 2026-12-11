@@ -121,10 +121,10 @@ const report = await call('/api/deaths', {
     character: characterName,
     class: 'witch',
     level: 42,
-    location: 'Ogham Manor',
+    location: 'Поместье Огам',
     causeType: 'boss',
     cause: 'Кровавая луна',
-    killer: 'Count Geonor',
+    killer: 'Граф Геонор',
     note: 'Проверка летописи'
   }
 });
