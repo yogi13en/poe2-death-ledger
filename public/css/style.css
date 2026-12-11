@@ -3720,6 +3720,11 @@ button {
   border-radius: 10px;
 }
 
+.account-page .ornate::before,
+.account-page .ornate::after {
+  display: none;
+}
+
 .avatar-grid {
   display: flex;
   flex-wrap: wrap;
