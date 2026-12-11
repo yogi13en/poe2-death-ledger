@@ -63,11 +63,70 @@ function summaryStats(deaths) {
   };
 }
 
+function bonusItem(item, done) {
+  return `<label class="bonus-item ${done ? 'is-done' : ''}" data-bonus-item="${esc(item.id)}">
+    <input type="checkbox" data-bonus-check="${esc(item.id)}" ${done ? 'checked' : ''} />
+    <span class="bonus-box">${icon('check', 'icon--sm')}</span>
+    <span class="bonus-text">
+      <span class="bonus-task">${esc(item.task)} <span class="bonus-loc">${esc(item.location)}</span></span>
+      <span class="bonus-reward">${esc(item.reward)}</span>
+      ${
+        item.choices?.length
+          ? `<span class="bonus-choices">${item.choices.map((choice) => `<span>${esc(choice)}</span>`).join('')}</span>`
+          : ''
+      }
+      ${item.note ? `<span class="bonus-note">${icon('warn', 'icon--sm')} ${esc(item.note)}</span>` : ''}
+    </span>
+  </label>`;
+}
+
+function bonusPanel(bonusData, doneSet) {
+  const total = bonusData.total || 0;
+  const doneCount = doneSet.size;
+  const percent = total ? Math.round((doneCount / total) * 100) : 0;
+  return `<article class="panel ornate bonus-panel" id="bonus-panel">
+    <div class="panel-head">
+      <div class="panel-title">${icon('crown')} Бонусы сюжетной кампании</div>
+      <span class="panel-link" id="bonus-progress">${doneCount} / ${total}</span>
+    </div>
+    <p class="bonus-intro">
+      Постоянные усиления за квесты кампании. Отмечайте полученные — прогресс сохранится в вашем аккаунте.
+      <a href="https://guides.lootkeeper.com/poe2/bonusy-syuzhetnoy-kampanii" target="_blank" rel="noopener">Источник: гайд LootKeeper</a>.
+    </p>
+    <div class="bonus-progressbar"><span id="bonus-progress-fill" style="width:${percent}%"></span></div>
+    <div class="bonus-groups">${bonusData.groups
+      .map((group, index) => {
+        const groupDone = group.items.filter((item) => doneSet.has(item.id)).length;
+        return `<details class="bonus-group" data-bonus-group="${group.id}" ${index === 0 ? 'open' : ''}>
+          <summary>
+            <span class="bonus-group-name">${esc(group.name)}</span>
+            <span class="bonus-group-region">${esc(group.region)}</span>
+            <span class="bonus-group-count" data-bonus-group-count="${group.id}">${groupDone} / ${group.items.length}</span>
+            ${icon('chevron', 'icon--sm')}
+          </summary>
+          <div class="bonus-items">${group.items.map((item) => bonusItem(item, doneSet.has(item.id))).join('')}</div>
+        </details>`;
+      })
+      .join('')}</div>
+    <div class="bonus-actions">
+      <button class="btn btn-dark btn-sm" type="button" id="bonus-reset">${icon('close', 'icon--sm')} Сбросить все отметки</button>
+      <span class="bonus-hint">${icon('spark', 'icon--sm')} Отметки хранятся в вашем аккаунте</span>
+    </div>
+  </article>`;
+}
+
 export async function accountView() {
   if (!isAuthed()) return { redirect: '/login?next=account' };
 
-  const [meta, mine] = await Promise.all([ensureMeta(), api.myDeaths(), loadBosses()]);
+  const [meta, mine, , bonusData, bonusState] = await Promise.all([
+    ensureMeta(),
+    api.myDeaths(),
+    loadBosses(),
+    api.bonuses(),
+    api.myBonuses()
+  ]);
   let deaths = mine.deaths || [];
+  const bonusDone = new Set(bonusState.done || []);
   const summary = summaryStats(deaths);
   const locationsByAct = meta.acts
     .map((act) => ({
@@ -145,6 +204,8 @@ export async function accountView() {
           </div>
           <p class="avatar-note" id="avatar-note">Загрузите свой файл или выберите сигил — аватар виден всем в ладдере и архиве.</p>
         </article>
+
+        ${bonusPanel(bonusData, bonusDone)}
 
         <div class="report-layout">
           <article class="panel ornate report-form">
@@ -381,6 +442,83 @@ export async function accountView() {
           toast(err.message || 'Не удалось убрать аватар.', 'error');
         } finally {
           removeBtn.disabled = false;
+        }
+      });
+
+      // Чек-лист бонусов кампании
+      const bonusPanelEl = root.querySelector('#bonus-panel');
+      const bonusReset = root.querySelector('#bonus-reset');
+      const bonusProgress = root.querySelector('#bonus-progress');
+      const bonusFill = root.querySelector('#bonus-progress-fill');
+
+      const refreshBonus = () => {
+        const total = bonusData.total || 0;
+        const percent = total ? Math.round((bonusDone.size / total) * 100) : 0;
+        if (bonusProgress) bonusProgress.textContent = `${bonusDone.size} / ${total}`;
+        if (bonusFill) bonusFill.style.width = `${percent}%`;
+        for (const group of bonusData.groups || []) {
+          const el = root.querySelector(`[data-bonus-group-count="${group.id}"]`);
+          if (el) {
+            const count = group.items.filter((item) => bonusDone.has(item.id)).length;
+            el.textContent = `${count} / ${group.items.length}`;
+          }
+        }
+      };
+
+      bonusPanelEl?.addEventListener('change', async (event) => {
+        const checkbox = event.target.closest('[data-bonus-check]');
+        if (!checkbox) return;
+        const id = checkbox.dataset.bonusCheck;
+        const item = bonusPanelEl.querySelector(`[data-bonus-item="${id}"]`);
+        const value = checkbox.checked;
+        if (value) bonusDone.add(id);
+        else bonusDone.delete(id);
+        item?.classList.toggle('is-done', value);
+        refreshBonus();
+        checkbox.disabled = true;
+        try {
+          const result = await api.setBonus(id, value);
+          bonusDone.clear();
+          for (const bonusId of result.done || []) bonusDone.add(bonusId);
+          refreshBonus();
+        } catch (err) {
+          if (err.status === 401) {
+            setMe(null);
+            navigate('/login?next=account');
+            return;
+          }
+          if (value) bonusDone.delete(id);
+          else bonusDone.add(id);
+          checkbox.checked = !value;
+          item?.classList.toggle('is-done', !value);
+          refreshBonus();
+          toast(err.message || 'Не удалось сохранить отметку.', 'error');
+        } finally {
+          checkbox.disabled = false;
+        }
+      });
+
+      bonusReset?.addEventListener('click', async () => {
+        if (!window.confirm('Сбросить все отметки бонусов кампании?')) return;
+        bonusReset.disabled = true;
+        try {
+          await api.resetBonuses();
+          bonusDone.clear();
+          bonusPanelEl.querySelectorAll('[data-bonus-check]').forEach((checkbox) => {
+            checkbox.checked = false;
+          });
+          bonusPanelEl.querySelectorAll('[data-bonus-item]').forEach((item) => item.classList.remove('is-done'));
+          refreshBonus();
+          toast('Все отметки сброшены.', 'success');
+        } catch (err) {
+          if (err.status === 401) {
+            setMe(null);
+            navigate('/login?next=account');
+            return;
+          }
+          toast(err.message || 'Не удалось сбросить отметки.', 'error');
+        } finally {
+          bonusReset.disabled = false;
         }
       });
 

@@ -166,6 +166,17 @@ const login = await call('/api/auth/login', {
 });
 check('login', login.status === 200 && login.data.user.username === username);
 
+const bonuses = await call('/api/bonuses');
+check('bonuses list', bonuses.status === 200 && bonuses.data.total === 33 && bonuses.data.groups.length === 5);
+const bonusToggle = await call('/api/auth/bonuses', { method: 'POST', body: { id: 'beira', done: true } });
+check('bonus toggle', bonusToggle.status === 200 && bonusToggle.data.done.includes('beira'));
+const bonusState = await call('/api/auth/bonuses');
+check('bonus persisted', bonusState.data.done.includes('beira'));
+const badBonus = await call('/api/auth/bonuses', { method: 'POST', body: { id: 'nope' } });
+check('bonus invalid rejected', badBonus.status === 400);
+const bonusReset = await call('/api/auth/bonuses', { method: 'POST', body: { action: 'reset' } });
+check('bonus reset', bonusReset.status === 200 && bonusReset.data.done.length === 0);
+
 const badLogin = await call('/api/auth/login', {
   method: 'POST',
   body: { identifier: username, password: 'wrong-password' }

@@ -92,11 +92,13 @@ src/
   game-data.js         классы, акты, локации, причины
   bosses.js            контент вики боссов
   bosses-mini.js       досье мини-боссов актов I–III
+  bosses-act4.js       боссы Акта IV
+  bonuses.js           чек-лист бонусов сюжетной кампании
 public/
   index.html           оболочка SPA и SVG-спрайт
   css/style.css        тема и адаптивность
   js/                  api, router, views, ambient
-  img/                 hero, favicon, noise, bosses/ (арт боссов)
+  img/                 hero, favicon, noise, bosses/ (арт боссов), classes/ (портреты)
 scripts/
   seed.js              заполнение демо-базы
   purge-demo.js        удаление демо-записей
@@ -118,10 +120,16 @@ data/db.json           создаётся автоматически, не ко�
 | `GET` | `/api/me/deaths` | Мои записи (нужен вход) |
 | `GET` | `/api/bosses` | Все боссы со статистикой |
 | `GET` | `/api/bosses/:slug` | Досье босса |
+| `GET` | `/api/bonuses` | Чек-лист бонусов сюжетной кампании |
+| `GET` | `/api/auth/bonuses` | Отметки бонусов пользователя (нужен вход) |
+| `POST` | `/api/auth/bonuses` | Поставить/снять отметку (`id`, `done`) или сбросить (`action: "reset"`) |
 | `POST` | `/api/auth/register` | Регистрация |
 | `POST` | `/api/auth/login` | Вход |
 | `POST` | `/api/auth/logout` | Выход |
 | `GET` | `/api/auth/me` | Текущий пользователь |
+| `POST` | `/api/auth/avatar` | Выбрать предустановленный сигил (нужен вход) |
+| `POST` | `/api/auth/avatar/upload` | Загрузить свою аватарку (нужен вход) |
+| `GET` | `/avatars/:file` | Файл загруженной аватарки |
 
 ## Безопасность
 

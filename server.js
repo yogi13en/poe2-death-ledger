@@ -27,6 +27,7 @@ import {
 } from './src/store.js';
 import { ACTS, CAUSE_TYPES, CLASSES, LOCATIONS } from './src/game-data.js';
 import { BOSSES, BOSS_BY_SLUG } from './src/bosses.js';
+import { BONUS_BY_ID, BONUS_GROUPS, BONUS_TOTAL, BONUSES } from './src/bonuses.js';
 import { bossDeathStats, buildLadder, buildStats, filterDeaths, presentDeath } from './src/stats.js';
 import { generateLiveDeath } from './src/seed.js';
 
@@ -279,7 +280,8 @@ app.post('/api/auth/register', registerLimiter, async (req, res, next) => {
       emailLower: email,
       passwordHash: await hashPassword(password),
       createdAt: now,
-      lastLoginAt: now
+      lastLoginAt: now,
+      bonuses: []
     };
 
     const db = getDb();
@@ -422,6 +424,44 @@ app.get('/avatars/:file', (req, res) => {
   res.sendFile(filePath, (err) => {
     if (err && !res.headersSent) res.status(404).end();
   });
+});
+
+app.get('/api/bonuses', (req, res) => {
+  const groups = BONUS_GROUPS.map((group) => ({
+    ...group,
+    items: BONUSES.filter((bonus) => bonus.act === group.id)
+  }));
+  res.json({ groups, total: BONUS_TOTAL });
+});
+
+app.get('/api/auth/bonuses', (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+  const done = Array.isArray(req.user.bonuses) ? req.user.bonuses.filter((id) => BONUS_BY_ID.has(id)) : [];
+  res.json({ done, total: BONUS_TOTAL });
+});
+
+app.post('/api/auth/bonuses', (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+
+  if (req.body?.action === 'reset') {
+    req.user.bonuses = [];
+    save();
+    return res.json({ done: [], total: BONUS_TOTAL });
+  }
+
+  const id = String(req.body?.id || '');
+  if (!BONUS_BY_ID.has(id)) {
+    return res.status(400).json({ error: 'Неизвестный бонус.' });
+  }
+
+  const done = new Set(Array.isArray(req.user.bonuses) ? req.user.bonuses : []);
+  const value = req.body?.done === undefined ? !done.has(id) : Boolean(req.body.done);
+  if (value) done.add(id);
+  else done.delete(id);
+
+  req.user.bonuses = [...done].filter((bonusId) => BONUS_BY_ID.has(bonusId));
+  save();
+  res.json({ done: req.user.bonuses, total: BONUS_TOTAL });
 });
 
 // ---------- stats ----------
