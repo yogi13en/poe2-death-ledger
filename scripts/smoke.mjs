@@ -84,6 +84,9 @@ check(
 );
 check('deaths: presented', !page.data.items.length || Boolean(page.data.items[0].className && page.data.items[0].causeLabel));
 
+const poeGuest = await call('/api/auth/poe');
+check('poe: auth required', poeGuest.status === 401);
+
 const register = await call('/api/auth/register', {
   method: 'POST',
   body: { username, email, password }
@@ -94,6 +97,11 @@ check('register: user', register.data.user?.username === username);
 
 const me = await call('/api/auth/me');
 check('me', me.data.user?.username === username);
+
+const poeEmpty = await call('/api/auth/poe');
+check('poe: empty state', poeEmpty.status === 200 && poeEmpty.data.account === null);
+const poeBad = await call('/api/auth/poe', { method: 'POST', body: { account: 'not-an-account' } });
+check('poe: invalid account rejected', poeBad.status === 400);
 
 const duplicate = await call('/api/auth/register', {
   method: 'POST',

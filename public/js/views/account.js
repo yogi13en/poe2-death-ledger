@@ -52,6 +52,73 @@ function myTable(deaths) {
   </div>`;
 }
 
+function poeCharacterRow(character, index, classNames) {
+  const className = character.classId
+    ? classNames.get(character.classId) || character.className
+    : character.className;
+  return `<div class="poe-char">
+    ${classAvatar(
+      { classId: character.classId, className: className || '', character: character.name },
+      'char-avatar poe-char-avatar'
+    )}
+    <div class="poe-char-info">
+      <span class="poe-char-name">${esc(character.name)}</span>
+      <span class="poe-char-meta">
+        ${className ? esc(className) : 'класс не распознан'} · <b>${fmt(character.level)}</b> ур.
+        ${character.league ? `<span class="poe-char-league">${esc(character.league)}</span>` : ''}
+      </span>
+    </div>
+    <button class="btn btn-dark btn-sm" type="button" data-poe-fill="${index}">${icon('arrow', 'icon--sm')} В форму</button>
+  </div>`;
+}
+
+function poeBody(state, classNames) {
+  const account = state?.account;
+  const characters = state?.characters || [];
+  const error = state?.error
+    ? `<p class="poe-error">${icon('warn', 'icon--sm')} ${esc(state.error)}</p>`
+    : '';
+
+  if (!account) {
+    return `<p class="poe-intro">
+        Привяжите аккаунт Path of Exile — имя, класс и уровень персонажа можно будет подставить в форму одним нажатием.
+      </p>
+      <form class="poe-link" id="poe-link-form" novalidate>
+        <input class="input" type="text" name="account" maxlength="40" placeholder="Ник аккаунта: Name#1234" autocomplete="off" required />
+        <button class="btn btn-primary btn-sm" type="submit">${icon('plus', 'icon--sm')} Привязать</button>
+      </form>
+      ${error}
+      <p class="poe-note">${icon('warn', 'icon--sm')} Официальный API GGG временно не принимает новые приложения, поэтому список загружается через poe.ninja. Ник с дискриминатором виден в профиле на pathofexile.com.</p>`;
+  }
+
+  return `<div class="poe-account">
+      <span class="poe-account-tag">${icon('user', 'icon--sm')} ${esc(account)}</span>
+      <span class="poe-account-updated">${state.updatedAt ? `обновлено ${esc(timeAgo(state.updatedAt))}` : ''}</span>
+      <button class="btn btn-dark btn-sm" type="button" data-poe="refresh">${icon('clock', 'icon--sm')} Обновить</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-poe="unlink">${icon('close', 'icon--sm')} Отвязать</button>
+    </div>
+    ${error}
+    ${
+      characters.length
+        ? `<div class="poe-list">${characters
+            .map((character, index) => poeCharacterRow(character, index, classNames))
+            .join('')}</div>`
+        : `<p class="poe-empty">Персонажи не найдены. Проверьте, что они видимы в профиле Path of Exile, и нажмите «Обновить».</p>`
+    }
+    <p class="poe-note">${icon('spark', 'icon--sm')} «В форму» подставит имя, класс и уровень. Локацию и причину смерти укажите вручную.</p>`;
+}
+
+function poePanel(state, meta) {
+  const classNames = new Map((meta.classes || []).map((cls) => [cls.id, cls.name]));
+  return `<article class="panel ornate poe-panel" id="poe-panel">
+    <div class="panel-head">
+      <div class="panel-title">${icon('user')} Персонажи Path of Exile</div>
+      <span class="panel-link" id="poe-status">${state?.account ? esc(state.account) : 'не привязан'}</span>
+    </div>
+    <div id="poe-body">${poeBody(state, classNames)}</div>
+  </article>`;
+}
+
 function summaryStats(deaths) {
   const avg = deaths.length
     ? Math.round((deaths.reduce((sum, death) => sum + death.level, 0) / deaths.length) * 10) / 10
@@ -118,15 +185,22 @@ function bonusPanel(bonusData, doneSet) {
 export async function accountView() {
   if (!isAuthed()) return { redirect: '/login?next=account' };
 
-  const [meta, mine, , bonusData, bonusState] = await Promise.all([
+  const [meta, mine, , bonusData, bonusState, poeStateRaw] = await Promise.all([
     ensureMeta(),
     api.myDeaths(),
     loadBosses(),
     api.bonuses(),
-    api.myBonuses()
+    api.myBonuses(),
+    api.poe().catch(() => ({
+      account: null,
+      characters: [],
+      updatedAt: null,
+      error: 'Не удалось загрузить подключение Path of Exile.'
+    }))
   ]);
   let deaths = mine.deaths || [];
   const bonusDone = new Set(bonusState.done || []);
+  let poeState = poeStateRaw;
   const summary = summaryStats(deaths);
   const locationsByAct = meta.acts
     .map((act) => ({
@@ -206,6 +280,8 @@ export async function accountView() {
         </article>
 
         ${bonusPanel(bonusData, bonusDone)}
+
+        ${poePanel(poeState, meta)}
 
         <div class="report-layout">
           <article class="panel ornate report-form">
@@ -521,6 +597,97 @@ export async function accountView() {
           bonusReset.disabled = false;
         }
       });
+
+      // Персонажи Path of Exile
+      const poeBodyEl = root.querySelector('#poe-body');
+      const poeStatusEl = root.querySelector('#poe-status');
+      const poeClassNames = new Map((meta.classes || []).map((cls) => [cls.id, cls.name]));
+
+      const applyPoeState = (state) => {
+        poeState = state;
+        if (poeBodyEl) poeBodyEl.innerHTML = poeBody(state, poeClassNames);
+        if (poeStatusEl) {
+          poeStatusEl.textContent = state?.account || 'не привязан';
+          poeStatusEl.classList.toggle('is-connected', Boolean(state?.account));
+        }
+      };
+
+      const fillFromPoe = (character) => {
+        if (!character) return;
+        form.querySelector('[name="character"]').value = character.name;
+        form.querySelector('[name="level"]').value = String(character.level || 1);
+        if (character.classId) form.querySelector('[name="class"]').value = character.classId;
+        error.classList.remove('is-visible');
+        form.classList.add('is-flashing');
+        window.setTimeout(() => form.classList.remove('is-flashing'), 1600);
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        toast(
+          character.classId
+            ? `Данные «${character.name}» подставлены в форму.`
+            : `Имя и уровень подставлены. Класс «${character.className || 'не определён'}» выберите вручную.`,
+          character.classId ? 'success' : 'info'
+        );
+      };
+
+      poeBodyEl?.addEventListener('submit', async (event) => {
+        const linkForm = event.target.closest('#poe-link-form');
+        if (!linkForm) return;
+        event.preventDefault();
+        const input = linkForm.querySelector('[name="account"]');
+        const button = linkForm.querySelector('button[type="submit"]');
+        const previous = poeState;
+        button.disabled = true;
+        if (poeStatusEl) poeStatusEl.textContent = 'загружаю…';
+        try {
+          const result = await api.linkPoe(input.value);
+          applyPoeState(result);
+          toast(`Аккаунт ${result.account} привязан.`, 'success');
+        } catch (err) {
+          if (err.status === 401) {
+            setMe(null);
+            navigate('/login?next=account');
+            return;
+          }
+          applyPoeState({ ...previous, error: err.message || 'Не удалось загрузить персонажей.' });
+        }
+      });
+
+      poeBodyEl?.addEventListener('click', async (event) => {
+        const fillButton = event.target.closest('[data-poe-fill]');
+        if (fillButton) {
+          fillFromPoe(poeState?.characters?.[Number(fillButton.dataset.poeFill)]);
+          return;
+        }
+
+        const actionButton = event.target.closest('[data-poe]');
+        if (!actionButton) return;
+        const action = actionButton.dataset.poe;
+        if (action === 'unlink' && !window.confirm(`Отвязать аккаунт ${poeState?.account || ''}?`)) return;
+
+        const previous = poeState;
+        actionButton.disabled = true;
+        if (poeStatusEl) poeStatusEl.textContent = 'загружаю…';
+        try {
+          const result = action === 'unlink' ? await api.unlinkPoe() : await api.refreshPoe();
+          applyPoeState(result);
+          toast(action === 'unlink' ? 'Аккаунт Path of Exile отвязан.' : 'Список персонажей обновлён.', 'success');
+        } catch (err) {
+          if (err.status === 401) {
+            setMe(null);
+            navigate('/login?next=account');
+            return;
+          }
+          applyPoeState({ ...previous, error: err.message || 'Не удалось обновить список.' });
+        }
+      });
+
+      // Тихо обновляем список, если он устарел больше часа.
+      const poeAge = poeState?.updatedAt ? Date.now() - new Date(poeState.updatedAt).getTime() : Infinity;
+      if (poeState?.account && poeAge > 60 * 60 * 1000) {
+        api.refreshPoe()
+          .then((result) => applyPoeState(result))
+          .catch(() => {});
+      }
 
       // Подсказка причины при выборе известного босса
       killerInput.addEventListener('change', () => {

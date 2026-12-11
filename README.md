@@ -94,6 +94,7 @@ src/
   bosses-mini.js       досье мини-боссов актов I–III
   bosses-act4.js       боссы Акта IV
   bonuses.js           чек-лист бонусов сюжетной кампании
+  poe-characters.js    импорт персонажей Path of Exile (poe.ninja)
 public/
   index.html           оболочка SPA и SVG-спрайт
   css/style.css        тема и адаптивность
@@ -123,6 +124,8 @@ data/db.json           создаётся автоматически, не ко�
 | `GET` | `/api/bonuses` | Чек-лист бонусов сюжетной кампании |
 | `GET` | `/api/auth/bonuses` | Отметки бонусов пользователя (нужен вход) |
 | `POST` | `/api/auth/bonuses` | Поставить/снять отметку (`id`, `done`) или сбросить (`action: "reset"`) |
+| `GET` | `/api/auth/poe` | Привязанный аккаунт PoE и список персонажей (нужен вход) |
+| `POST` | `/api/auth/poe` | Привязать аккаунт (`account`) или обновить/отвязать (`action: "refresh" \| "unlink"`) |
 | `POST` | `/api/auth/register` | Регистрация |
 | `POST` | `/api/auth/login` | Вход |
 | `POST` | `/api/auth/logout` | Выход |
@@ -130,6 +133,12 @@ data/db.json           создаётся автоматически, не ко�
 | `POST` | `/api/auth/avatar` | Выбрать предустановленный сигил (нужен вход) |
 | `POST` | `/api/auth/avatar/upload` | Загрузить свою аватарку (нужен вход) |
 | `GET` | `/avatars/:file` | Файл загруженной аватарки |
+
+## Персонажи Path of Exile
+
+В личном кабинете можно привязать аккаунт PoE по нику вида `Name#1234` и подставлять имя, класс и уровень персонажа в форму смерти одним нажатием. Список персонажей загружается с публичного профиля poe.ninja и кешируется в аккаунте.
+
+Официальный OAuth-API GGG дал бы данные напрямую из игры, но регистрация новых приложений на pathofexile.com сейчас приостановлена («We are currently unable to process new applications»). Когда она снова откроется, источник можно заменить на `/character/poe2` без изменения интерфейса.
 
 ## Безопасность
 

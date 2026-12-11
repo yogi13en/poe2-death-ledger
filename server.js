@@ -28,6 +28,7 @@ import {
 import { ACTS, CAUSE_TYPES, CLASSES, LOCATIONS } from './src/game-data.js';
 import { BOSSES, BOSS_BY_SLUG } from './src/bosses.js';
 import { BONUS_BY_ID, BONUS_GROUPS, BONUS_TOTAL, BONUSES } from './src/bonuses.js';
+import { fetchCharacters, normalizeAccount, PoeImportError } from './src/poe-characters.js';
 import { bossDeathStats, buildLadder, buildStats, filterDeaths, presentDeath } from './src/stats.js';
 import { generateLiveDeath } from './src/seed.js';
 
@@ -190,6 +191,7 @@ setInterval(() => {
 const loginLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 12, keyPrefix: 'login' });
 const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 8, keyPrefix: 'register' });
 const deathLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, keyPrefix: 'death' });
+const poeImportLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, keyPrefix: 'poe-import' });
 
 function clean(value, maxLength) {
   return String(value ?? '')
@@ -281,7 +283,8 @@ app.post('/api/auth/register', registerLimiter, async (req, res, next) => {
       passwordHash: await hashPassword(password),
       createdAt: now,
       lastLoginAt: now,
-      bonuses: []
+      bonuses: [],
+      poeAccount: null
     };
 
     const db = getDb();
@@ -462,6 +465,76 @@ app.post('/api/auth/bonuses', (req, res) => {
   req.user.bonuses = [...done].filter((bonusId) => BONUS_BY_ID.has(bonusId));
   save();
   res.json({ done: req.user.bonuses, total: BONUS_TOTAL });
+});
+
+// ---------- персонажи Path of Exile ----------
+
+function poeAccountView(user) {
+  const saved = user.poeAccount;
+  if (!saved) {
+    return { account: null, characters: [], updatedAt: null, source: 'poe.ninja' };
+  }
+  return {
+    account: saved.tag || null,
+    characters: Array.isArray(saved.characters) ? saved.characters : [],
+    updatedAt: saved.updatedAt || null,
+    source: 'poe.ninja'
+  };
+}
+
+app.get('/api/auth/poe', (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+  res.json(poeAccountView(req.user));
+});
+
+app.post('/api/auth/poe', poeImportLimiter, async (req, res, next) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+
+  try {
+    const action = String(req.body?.action || '');
+
+    if (action === 'unlink') {
+      req.user.poeAccount = null;
+      save();
+      return res.json(poeAccountView(req.user));
+    }
+
+    if (action === 'refresh') {
+      const account = normalizeAccount(req.user.poeAccount?.tag);
+      if (!account) {
+        return res.status(400).json({ error: 'Аккаунт Path of Exile не привязан.' });
+      }
+      const characters = await fetchCharacters(account, { force: true });
+      req.user.poeAccount = {
+        ...req.user.poeAccount,
+        characters,
+        updatedAt: new Date().toISOString()
+      };
+      save();
+      return res.json(poeAccountView(req.user));
+    }
+
+    const account = normalizeAccount(req.body?.account);
+    if (!account) {
+      return res.status(400).json({ error: 'Укажите ник вида Name#1234.' });
+    }
+
+    const characters = await fetchCharacters(account, { force: true });
+    req.user.poeAccount = {
+      tag: account.tag,
+      name: account.name,
+      discriminator: account.discriminator,
+      characters,
+      updatedAt: new Date().toISOString()
+    };
+    save();
+    res.json(poeAccountView(req.user));
+  } catch (error) {
+    if (error instanceof PoeImportError) {
+      return res.status(error.status).json({ error: error.message });
+    }
+    next(error);
+  }
 });
 
 // ---------- stats ----------
