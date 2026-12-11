@@ -4148,6 +4148,23 @@ button {
   white-space: nowrap;
 }
 
+.poe-char-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  color: var(--muted);
+}
+
+.poe-char-remove:hover {
+  color: #dba08a;
+  border-color: rgba(190, 90, 70, 0.4);
+  background: rgba(120, 40, 30, 0.16);
+}
+
 .poe-empty {
   padding: 14px 22px;
   color: var(--muted);

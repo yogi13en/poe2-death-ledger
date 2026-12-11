@@ -108,6 +108,11 @@ const poeDeathMissing = await call('/api/auth/poe/deaths', {
   body: { id: 'poe_missing', action: 'dismiss' }
 });
 check('poe: missing pending death rejected', poeDeathMissing.status === 404);
+const poeRemoveUnlinked = await call('/api/auth/poe/characters', {
+  method: 'POST',
+  body: { name: 'Someone', league: 'Standard' }
+});
+check('poe: remove without linked account rejected', poeRemoveUnlinked.status === 400);
 
 const duplicate = await call('/api/auth/register', {
   method: 'POST',

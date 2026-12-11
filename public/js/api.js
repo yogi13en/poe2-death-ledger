@@ -67,6 +67,8 @@ export const api = {
   linkPoe: (account) => request('/api/auth/poe', { method: 'POST', body: { account } }),
   refreshPoe: () => request('/api/auth/poe', { method: 'POST', body: { action: 'refresh' } }),
   unlinkPoe: () => request('/api/auth/poe', { method: 'POST', body: { action: 'unlink' } }),
+  removePoeCharacter: (name, league) =>
+    request('/api/auth/poe/characters', { method: 'POST', body: { name, league } }),
   confirmPoeDeath: (id, payload) =>
     request('/api/auth/poe/deaths', { method: 'POST', body: { id, action: 'confirm', ...payload } }),
   dismissPoeDeath: (id) =>

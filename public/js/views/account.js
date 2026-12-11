@@ -69,6 +69,7 @@ function poeCharacterRow(character, index, classNames) {
       </span>
     </div>
     <button class="btn btn-dark btn-sm" type="button" data-poe-fill="${index}">${icon('arrow', 'icon--sm')} В форму</button>
+    <button class="btn btn-ghost btn-sm poe-char-remove" type="button" data-poe-remove="${index}" title="Убрать из профиля">${icon('close', 'icon--sm')}</button>
   </div>`;
 }
 
@@ -753,6 +754,34 @@ export async function accountView() {
         const fillButton = event.target.closest('[data-poe-fill]');
         if (fillButton) {
           fillFromPoe(poeState?.characters?.[Number(fillButton.dataset.poeFill)]);
+          return;
+        }
+
+        const removeButton = event.target.closest('[data-poe-remove]');
+        if (removeButton) {
+          const character = poeState?.characters?.[Number(removeButton.dataset.poeRemove)];
+          if (!character) return;
+          if (
+            !window.confirm(
+              `Убрать персонажа «${character.name}»${character.league ? ` (${character.league})` : ''} из профиля? Записи о его смертях останутся в ладдере и статистике.`
+            )
+          ) {
+            return;
+          }
+          removeButton.disabled = true;
+          try {
+            const result = await api.removePoeCharacter(character.name, character.league);
+            applyPoeState(result);
+            toast(`Персонаж «${character.name}» убран из профиля.`, 'success');
+          } catch (err) {
+            if (err.status === 401) {
+              setMe(null);
+              navigate('/login?next=account');
+              return;
+            }
+            toast(err.message || 'Не удалось убрать персонажа.', 'error');
+            removeButton.disabled = false;
+          }
           return;
         }
 

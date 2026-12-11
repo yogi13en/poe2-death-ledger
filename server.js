@@ -470,15 +470,27 @@ app.post('/api/auth/bonuses', (req, res) => {
 
 // ---------- персонажи Path of Exile ----------
 
+function poeCharacterKey(character) {
+  return `${character?.name ?? ''}|${character?.league ?? ''}`;
+}
+
+function poeHiddenSet(user) {
+  return new Set(Array.isArray(user.poeAccount?.hidden) ? user.poeAccount.hidden : []);
+}
+
 function poeAccountView(user) {
   const saved = user.poeAccount;
   const pending = Array.isArray(user.pendingDeaths) ? user.pendingDeaths : [];
   if (!saved) {
     return { account: null, characters: [], updatedAt: null, pending, source: 'poe.ninja' };
   }
+  const hidden = poeHiddenSet(user);
+  const characters = (Array.isArray(saved.characters) ? saved.characters : []).filter(
+    (character) => !hidden.has(poeCharacterKey(character))
+  );
   return {
     account: saved.tag || null,
-    characters: Array.isArray(saved.characters) ? saved.characters : [],
+    characters,
     updatedAt: saved.updatedAt || null,
     pending,
     source: 'poe.ninja'
@@ -488,13 +500,15 @@ function poeAccountView(user) {
 // Обновляет список персонажей и снимок хардкорных персонажей. Исчезнувшие
 // HC-персонажи помещаются в очередь «уточнить детали смерти».
 function applyPoeFetch(user, account, characters) {
+  const hidden = poeHiddenSet(user);
+  const visible = (characters || []).filter((character) => !hidden.has(poeCharacterKey(character)));
   const prevWatch = user.poeAccount?.watch;
   // Пустой список при непустом снимке — почти всегда признак того, что poe.ninja
   // временно не отдал данные. Не считаем это массовой смертью персонажей.
-  if ((!characters || characters.length === 0) && prevWatch && Object.keys(prevWatch).length > 0) {
+  if ((!visible || visible.length === 0) && prevWatch && Object.keys(prevWatch).length > 0) {
     return;
   }
-  const { candidates, watch } = diffHardcore(prevWatch, characters, POE_DEATH_GRACE);
+  const { candidates, watch } = diffHardcore(prevWatch, visible, POE_DEATH_GRACE);
   const pending = Array.isArray(user.pendingDeaths) ? user.pendingDeaths : [];
   for (const candidate of candidates) {
     if (pending.some((item) => item.key === candidate.key)) continue;
@@ -515,7 +529,7 @@ function applyPoeFetch(user, account, characters) {
     tag: account.tag,
     name: account.name,
     discriminator: account.discriminator,
-    characters,
+    characters: visible,
     watch,
     updatedAt: new Date().toISOString()
   };
@@ -563,6 +577,35 @@ app.post('/api/auth/poe', poeImportLimiter, async (req, res, next) => {
     }
     next(error);
   }
+});
+
+// Убрать персонажа из профиля (не трогая записи о смертях в летописи).
+app.post('/api/auth/poe/characters', (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Требуется вход.' });
+
+  const name = clean(req.body?.name, 24);
+  const league = clean(req.body?.league, 60);
+  if (!name) {
+    return res.status(400).json({ error: 'Укажите имя персонажа.' });
+  }
+  const saved = req.user.poeAccount;
+  if (!saved) {
+    return res.status(400).json({ error: 'Аккаунт Path of Exile не привязан.' });
+  }
+
+  const key = `${name}|${league}`;
+  const hidden = new Set(Array.isArray(saved.hidden) ? saved.hidden : []);
+  hidden.add(key);
+  saved.hidden = [...hidden];
+
+  if (Array.isArray(saved.characters)) {
+    saved.characters = saved.characters.filter((character) => poeCharacterKey(character) !== key);
+  }
+  if (saved.watch && typeof saved.watch === 'object') {
+    delete saved.watch[key];
+  }
+  save();
+  res.json(poeAccountView(req.user));
 });
 
 // Подтверждение или отклонение автоматически обнаруженной смерти.
