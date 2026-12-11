@@ -4626,11 +4626,12 @@ button {
   gap: 8px;
 }
 
-.social-btn {
+.footer-social .social-btn {
   display: flex;
   align-items: center;
   width: 100%;
   gap: 10px;
+  margin-bottom: 0;
   padding: 8px 13px;
   border: 1px solid rgba(200, 169, 106, 0.16);
   border-radius: 8px;
