@@ -35,51 +35,6 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.IP || process.env.HOST || '0.0.0.0';
 const SIMULATE = process.env.SIMULATE === '1';
 
-// Разовая очистка данных при старте: срабатывает только если в DATA_DIR
-// лежит cleanup-request.json, и сразу удаляет этот файл.
-function runCleanupRequest() {
-  const requestPath = path.join(DATA_DIR, 'cleanup-request.json');
-  if (!fs.existsSync(requestPath)) return;
-  let request;
-  try {
-    request = JSON.parse(fs.readFileSync(requestPath, 'utf8'));
-  } catch (error) {
-    console.error('[cleanup] не удалось прочитать cleanup-request.json:', error.message);
-    return;
-  }
-  const db = getDb();
-  const emails = new Set((request.emails || []).map((email) => String(email).toLowerCase()));
-  const characters = new Set((request.deathCharacters || []).map((name) => String(name).toLowerCase()));
-  const removedUsers = db.users.filter((user) => emails.has(String(user.emailLower)));
-  const removedIds = new Set(removedUsers.map((user) => user.id));
-
-  db.users = db.users.filter((user) => !removedIds.has(user.id));
-  for (const [key, session] of Object.entries(db.sessions)) {
-    if (!session || removedIds.has(session.userId)) delete db.sessions[key];
-  }
-  const before = db.deaths.length;
-  db.deaths = db.deaths.filter(
-    (death) => !removedIds.has(death.userId) && !characters.has(String(death.character).toLowerCase())
-  );
-
-  for (const user of removedUsers) {
-    if (!user.avatarFile) continue;
-    try {
-      fs.unlinkSync(path.join(DATA_DIR, 'avatars', user.avatarFile));
-    } catch {
-      // файла уже нет — не страшно
-    }
-  }
-
-  saveNow();
-  fs.unlinkSync(requestPath);
-  console.log(
-    `[cleanup] удалено пользователей: ${removedUsers.map((user) => user.username).join(', ') || 0}; записей: ${before - db.deaths.length}`
-  );
-}
-
-runCleanupRequest();
-
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
