@@ -167,9 +167,9 @@ export function isHardcoreLeague(league) {
 }
 
 // Сравнивает прошлый снимок хардкорных персонажей со свежим списком.
-// Исчезновение персонажа фиксируется только после двух подряд пропусков —
-// это защищает от ложных срабатываний при переиндексации poe.ninja.
-export function diffHardcore(prevWatch, characters) {
+// `grace` — сколько подряд опросов персонаж может отсутствовать, прежде чем
+// он будет признан умершим (по умолчанию 1 — фиксируем сразу).
+export function diffHardcore(prevWatch, characters, grace = 1) {
   const previous = prevWatch && typeof prevWatch === 'object' ? prevWatch : {};
   const seen = new Set();
   const watch = {};
@@ -195,7 +195,7 @@ export function diffHardcore(prevWatch, characters) {
   for (const [key, info] of Object.entries(previous)) {
     if (seen.has(key)) continue;
     const misses = (info.misses || 0) + 1;
-    if (misses >= 2) {
+    if (misses >= grace) {
       candidates.push({ ...info, key, detectedAt: now });
     } else {
       watch[key] = { ...info, misses };

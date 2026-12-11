@@ -778,9 +778,10 @@ export async function accountView() {
         }
       });
 
-      // Тихо обновляем список, если он устарел больше часа.
+      // При открытии кабинета тихо обновляем список, если он устарел больше 5 минут —
+      // так панель «Смерть в Hardcore» появляется сразу, без ожидания фонового опроса.
       const poeAge = poeState?.updatedAt ? Date.now() - new Date(poeState.updatedAt).getTime() : Infinity;
-      if (poeState?.account && poeAge > 60 * 60 * 1000) {
+      if (poeState?.account && poeAge > 5 * 60 * 1000) {
         api.refreshPoe()
           .then((result) => applyPoeState(result))
           .catch(() => {});
