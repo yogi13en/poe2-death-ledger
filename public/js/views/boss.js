@@ -36,7 +36,7 @@ function vulnBlock(boss) {
         <span class="el-dot"></span>
         <div>
           <b>Стихийных слабостей нет</b>
-          <span>Не жертвуйте выживаемостью ради «угаданной» стихии. Наращивайте общий урон, пробитие брони и сопротивление урону босса.</span>
+          <span>Подтверждённых слабостей нет (по данным Maxroll Campaign Guide). Наращивайте общий урон и пробитие брони, а в защите ориентируйтесь на типы урона босса.</span>
         </div>
       </div>
     </div>`;
@@ -58,7 +58,7 @@ function vulnBlock(boss) {
 
 function resistanceBlock(boss) {
   if (!boss.resistances?.length) {
-    return '<p style="color:var(--muted);font-size:11px">Подтверждённых сопротивлений нет.</p>';
+    return '<p style="color:var(--muted);font-size:11px">Подтверждённых сопротивлений нет: гайд Maxroll не приводит точных значений.</p>';
   }
   return boss.resistances
     .map(
@@ -200,7 +200,7 @@ export async function bossView({ params }) {
 
         <aside class="boss-aside">
           <div class="panel ornate aside-block">
-            <h3>${icon('spark')} Уязвимости</h3>
+            <h3>${icon('spark')} Слабости</h3>
             ${vulnBlock(boss)}
           </div>
 

@@ -463,7 +463,7 @@ export async function accountView() {
             <div class="panel ornate aside-block">
               <h3>${icon('crown')} Быстрые ссылки</h3>
               <div style="display:flex;flex-direction:column;gap:7px">
-                <a class="panel-link" href="#/wiki">${icon('shield', 'icon--sm')} Уязвимости боссов</a>
+                <a class="panel-link" href="#/wiki">${icon('shield', 'icon--sm')} Вики боссов</a>
                 <a class="panel-link" href="#/stats">${icon('skull', 'icon--sm')} Глобальная статистика</a>
                 <a class="panel-link" href="#/stats?q=Count%20Geonor">${icon('search', 'icon--sm')} Смерти у Геонора</a>
               </div>

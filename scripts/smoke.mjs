@@ -64,7 +64,11 @@ check('ladder: owners count', Number.isFinite(ladderBefore.data.owners));
 
 const bosses = await call('/api/bosses');
 check('bosses: list', bosses.data.bosses.length >= 10);
-check('bosses: vulnerabilities', bosses.data.bosses.some((boss) => boss.vulnerabilities.length));
+check('bosses: damage types present', bosses.data.bosses.every((boss) => Array.isArray(boss.damageTypes) && boss.damageTypes.length > 0));
+check(
+  'bosses: no invented weaknesses',
+  bosses.data.bosses.every((boss) => !boss.vulnerabilities.length && !(boss.resistances || []).length)
+);
 check(
   'bosses: acts I-IV covered',
   [1, 2, 3, 4].every((act) => bosses.data.bosses.some((boss) => boss.act === act))

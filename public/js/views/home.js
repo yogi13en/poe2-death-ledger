@@ -162,7 +162,7 @@ export async function homeView() {
           </div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#/stats">${icon('skull')} Смотреть статистику</a>
-            <a class="btn btn-ghost" href="#/wiki">${icon('shield')} Уязвимости боссов</a>
+            <a class="btn btn-ghost" href="#/wiki">${icon('shield')} Вики боссов</a>
           </div>
           <div class="hero-note">
             ${simulate ? '<span class="live-dot"></span> Летопись пополняется в реальном времени' : 'Архив летописи · записи сообщества'} · ${fmt(stats.total)} записей

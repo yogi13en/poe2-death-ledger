@@ -78,9 +78,9 @@ export async function wikiView() {
       <div class="container page-head-inner">
         <div>
           <div class="breadcrumb"><a href="#/">Главная</a><span class="sep">/</span><span class="current">Вики боссов</span></div>
-          <div class="eyebrow eyebrow--both" style="margin-top:14px">Досье · уязвимости · телеграфы</div>
+          <div class="eyebrow eyebrow--both" style="margin-top:14px">Досье · типы урона · телеграфы</div>
           <h1>Вики <em>боссов</em></h1>
-          <p>Сопротивления, слабости, фазы и советы по выживанию. Данные собраны сообществом: после крупных патчей проверяйте актуальность.</p>
+          <p>Типы урона, фазы и советы по выживанию. Сверено с гайдом Maxroll Campaign Guide (патч 1.0): подтверждённых стихийных слабостей у боссов кампании нет.</p>
         </div>
         <div class="page-actions">
           <a class="btn btn-ghost" href="#/stats">${icon('skull')} Статистика смертей</a>
