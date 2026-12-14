@@ -33,7 +33,7 @@ function bossCard(boss) {
           ? `<img class="boss-card-img" src="${art}" alt="Изображение босса ${esc(boss.name)}" loading="lazy" decoding="async" width="300" height="400" />`
           : ''
       }
-      <span class="badge boss-act">Акт ${boss.act} · ${esc(boss.kind)}</span>
+      <span class="badge boss-act">Акт ${['I', 'II', 'III', 'IV', 'V', 'VI'][boss.act - 1] || boss.act} · ${esc(boss.kind)}</span>
       <span class="boss-diff" title="Сложность ${boss.difficulty} из 5">${skulls(boss.difficulty)}</span>
       ${art ? '' : `<span class="boss-card-sigil">${sigil(boss.slug, boss.accent)}</span>`}
     </div>
@@ -53,7 +53,7 @@ function bossCard(boss) {
 export async function wikiView() {
   const [meta, bosses] = await Promise.all([ensureMeta(), loadBosses()]);
   const actMeta = new Map((meta.acts || []).map((act) => [act.id, act]));
-  const groups = [1, 2, 3, 4].map((act) => ({
+  const groups = [1, 2, 3, 4, 5, 6].map((act) => ({
     act,
     info: actMeta.get(act),
     bosses: bosses
@@ -70,7 +70,9 @@ export async function wikiView() {
     1: 'Огам: речной берег, Грелвуд, кладбище вечных и поместье графа.',
     2: 'Вастири: пустыня, шахты Маудуна, усыпальницы и шпили Дешара.',
     3: 'Утзаал: джунгли, храм Копек и укрепления Ваал.',
-    4: 'Нгамакануи: Каруйский архипелаг — вулканы, песчаные острова и Сердце Племени.'
+    4: 'Нгамакануи: Каруйский архипелаг — вулканы, песчаные острова и Сердце Племени.',
+    5: 'Ориат: гавань, трущобы Теополиса, Сумеречный Орден и Площадь Спасителя.',
+    6: 'Сны Асалы, Дориани, Тавакаи и Орианы, Нексус Кошмара и Зверь. Точное название акта в источниках не подтверждено.'
   };
 
   const html = `
@@ -80,7 +82,7 @@ export async function wikiView() {
           <div class="breadcrumb"><a href="#/">Главная</a><span class="sep">/</span><span class="current">Вики боссов</span></div>
           <div class="eyebrow eyebrow--both" style="margin-top:14px">Досье · типы урона · телеграфы</div>
           <h1>Вики <em>боссов</em></h1>
-          <p>Типы урона, фазы и советы по выживанию. Сверено с гайдом Maxroll Campaign Guide (патч 1.0): подтверждённых стихийных слабостей у боссов кампании нет.</p>
+          <p>Типы урона, фазы и советы по выживанию. Акты I–IV сверены с Maxroll Campaign Guide, акты V–VI — с датамайном PoE2DB (патч 1.0). Слабости показаны только там, где подтверждены источником.</p>
         </div>
         <div class="page-actions">
           <a class="btn btn-ghost" href="#/stats">${icon('skull')} Статистика смертей</a>
@@ -95,7 +97,7 @@ export async function wikiView() {
             <div class="stat-icon">${icon('shield')}</div>
             <div class="stat-value">${fmt(bosses.length)}</div>
             <div class="stat-label">досье в вики</div>
-            <div class="stat-sub">акты I–IV: сюжетные, мини-боссы и финал Нгамакануи</div>
+            <div class="stat-sub">акты I–VI: сюжетные, опциональные и финальные боссы</div>
           </article>
           <article class="stat-card panel">
             <div class="stat-icon">${icon('skull')}</div>
@@ -119,9 +121,9 @@ export async function wikiView() {
           </label>
           <div class="chips" id="wiki-chips">
             <button class="chip is-active" type="button" data-act="">Все <span class="count">${bosses.length}</span></button>
-            ${[1, 2, 3, 4]
+            ${[1, 2, 3, 4, 5, 6]
               .map(
-                (act) => `<button class="chip" type="button" data-act="${act}">Акт ${['I', 'II', 'III', 'IV'][act - 1]} <span class="count">${actCounts[act] || 0}</span></button>`
+                (act) => `<button class="chip" type="button" data-act="${act}">Акт ${['I', 'II', 'III', 'IV', 'V', 'VI'][act - 1]} <span class="count">${actCounts[act] || 0}</span></button>`
               )
               .join('')}
           </div>

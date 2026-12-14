@@ -36,7 +36,7 @@ function vulnBlock(boss) {
         <span class="el-dot"></span>
         <div>
           <b>Стихийных слабостей нет</b>
-          <span>Подтверждённых слабостей нет (по данным Maxroll Campaign Guide). Наращивайте общий урон и пробитие брони, а в защите ориентируйтесь на типы урона босса.</span>
+          <span>Подтверждённых слабостей нет в открытых данных (Maxroll для актов I–IV, PoE2DB для V–VI). Наращивайте общий урон и пробитие брони, а в защите ориентируйтесь на типы урона босса.</span>
         </div>
       </div>
     </div>`;
@@ -58,13 +58,13 @@ function vulnBlock(boss) {
 
 function resistanceBlock(boss) {
   if (!boss.resistances?.length) {
-    return '<p style="color:var(--muted);font-size:11px">Подтверждённых сопротивлений нет: гайд Maxroll не приводит точных значений.</p>';
+    return '<p style="color:var(--muted);font-size:11px">Подтверждённых сопротивлений нет: источники не приводят точных значений.</p>';
   }
   return boss.resistances
     .map(
       (res) => `<div class="res-row" style="--el:${colorOf(res.element)}">
         <span class="name">${esc(labelOf(res.element))}</span>
-        <span class="res-track"><span class="res-fill" style="width:${Math.min(100, Math.round((res.value / 75) * 100))}%"></span></span>
+        <span class="res-track"><span class="res-fill" style="width:${Math.max(0, Math.min(100, Math.round((res.value / 75) * 100)))}%"></span></span>
         <span class="value">${esc(res.value)}%</span>
       </div>
       ${res.note ? `<p style="color:var(--muted);font-size:9.5px;margin:-3px 0 10px 66px">${esc(res.note)}</p>` : ''}`
@@ -136,7 +136,7 @@ export async function bossView({ params }) {
                 : `<div class="boss-sigil">${sigil(boss.slug, boss.accent)}</div>`
             }
             <div class="boss-titles">
-              <div class="eyebrow">Акт ${boss.act} · ${esc(boss.kind)} · ${esc(boss.location)}</div>
+              <div class="eyebrow">${esc(actName(boss.act))} · ${esc(boss.kind)} · ${esc(boss.location)}</div>
               <h1>${esc(boss.name)}</h1>
               <div class="epithet">${esc(boss.epithet)}</div>
               <p class="intro">${esc(boss.intro)}</p>

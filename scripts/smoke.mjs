@@ -66,12 +66,31 @@ const bosses = await call('/api/bosses');
 check('bosses: list', bosses.data.bosses.length >= 10);
 check('bosses: damage types present', bosses.data.bosses.every((boss) => Array.isArray(boss.damageTypes) && boss.damageTypes.length > 0));
 check(
-  'bosses: no invented weaknesses',
-  bosses.data.bosses.every((boss) => !boss.vulnerabilities.length && !(boss.resistances || []).length)
+  'bosses: acts I-IV have no invented weaknesses',
+  bosses.data.bosses
+    .filter((boss) => boss.act <= 4)
+    .every((boss) => !boss.vulnerabilities.length && !(boss.resistances || []).length)
 );
 check(
-  'bosses: acts I-IV covered',
-  [1, 2, 3, 4].every((act) => bosses.data.bosses.some((boss) => boss.act === act))
+  'bosses: resistance values valid',
+  bosses.data.bosses.every((boss) =>
+    (boss.resistances || []).every((res) => Number.isInteger(res.value) && res.value >= -100 && res.value <= 100)
+  )
+);
+check(
+  'bosses: vulnerabilities labelled',
+  bosses.data.bosses.every((boss) =>
+    boss.vulnerabilities.every((vuln) => Boolean(vuln.element && vuln.label && vuln.bonus))
+  )
+);
+check(
+  'bosses: acts V-VI datamined',
+  bosses.data.bosses.filter((boss) => boss.act >= 5).length >= 20 &&
+    bosses.data.bosses.some((boss) => boss.act >= 5 && (boss.resistances || []).length)
+);
+check(
+  'bosses: acts I-VI covered',
+  [1, 2, 3, 4, 5, 6].every((act) => bosses.data.bosses.some((boss) => boss.act === act))
 );
 check('bosses: mini-bosses present', bosses.data.bosses.some((boss) => boss.kind === 'Мини-босс'));
 check(

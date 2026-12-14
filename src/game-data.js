@@ -14,7 +14,9 @@ export const ACTS = [
   { id: 2, name: 'Акт II', region: 'Вастири', color: '#b08a52' },
   { id: 3, name: 'Акт III', region: 'Утзаал', color: '#5f8f8a' },
   { id: 4, name: 'Акт IV', region: 'Нгамакануи', color: '#4a9a6a' },
-  { id: 5, name: 'Атлас', region: 'Эндгейм', color: '#8f5f6a' }
+  { id: 5, name: 'Акт V', region: 'Ориат', color: '#9a6a4a' },
+  { id: 6, name: 'Акт VI', region: 'Сны (Азмери?)', color: '#6a5f8a' },
+  { id: 7, name: 'Атлас', region: 'Эндгейм', color: '#8f5f6a' }
 ];
 
 export const LOCATIONS = [
@@ -68,13 +70,46 @@ export const LOCATIONS = [
   { name: 'Арастас', act: 4, level: 50, weight: 4 },
   { name: 'Раскопки', act: 4, level: 51, weight: 4 },
   { name: 'Сердце племени', act: 4, level: 52, weight: 6 },
+  // Акт V — Ориат
+  { name: 'Гавань Ориата', act: 5, level: 54, weight: 4 },
+  { name: 'Трущобы Теополиса', act: 5, level: 54, weight: 5 },
+  { name: 'Цистерны', act: 5, level: 55, weight: 4 },
+  { name: 'Логово Наслаждений', act: 5, level: 59, weight: 3 },
+  { name: 'Площадь Патронов', act: 5, level: 55, weight: 3 },
+  { name: 'Великая Арена', act: 5, level: 56, weight: 3 },
+  { name: 'Вечный Пантеон', act: 5, level: 56, weight: 3 },
+  { name: 'Священные Гробницы', act: 5, level: 56, weight: 3 },
+  { name: 'Гнилой Склеп', act: 5, level: 58, weight: 3 },
+  { name: 'Сады Сесилии', act: 5, level: 57, weight: 3 },
+  { name: 'Павшие Поместья', act: 5, level: 57, weight: 3 },
+  { name: 'Поместье Верховного Храмовника', act: 5, level: 58, weight: 4 },
+  { name: 'Гарнизонное Поместье', act: 5, level: 58, weight: 3 },
+  { name: 'Укрытие', act: 5, level: 60, weight: 3 },
+  { name: 'Подземелье', act: 5, level: 58, weight: 3 },
+  { name: 'Колыбель Девяти', act: 5, level: 59, weight: 4 },
+  { name: 'Зал Процессии', act: 5, level: 59, weight: 4 },
+  { name: 'Благородные Террасы', act: 5, level: 60, weight: 4 },
+  { name: 'Площадь Спасителя', act: 5, level: 60, weight: 6 },
+  { name: 'Сумеречная Башня', act: 5, level: 60, weight: 3 },
+  { name: 'Каменоломня Рабов', act: 5, level: 55, weight: 3 },
+  { name: 'Еретический Храм', act: 5, level: 60, weight: 3 },
+  // Акт VI — Сны (название акта в источниках не подтверждено: Azmeri?)
+  { name: 'Всё, что осталось', act: 6, level: 64, weight: 4 },
+  { name: 'Искажённые Просторы', act: 6, level: 61, weight: 4 },
+  { name: 'Сон Асалы', act: 6, level: 61, weight: 5 },
+  { name: 'Сон Дориани', act: 6, level: 61, weight: 5 },
+  { name: 'Сон Тавакаи', act: 6, level: 61, weight: 5 },
+  { name: 'Сон Орианы', act: 6, level: 63, weight: 5 },
+  { name: 'Владения Зверя', act: 6, level: 64, weight: 4 },
+  { name: 'Нексус Кошмара', act: 6, level: 64, weight: 6 },
+  { name: 'Убежище Зиккурата', act: 6, level: 65, weight: 3 },
   // Атлас / эндгейм
-  { name: 'Пылающий монолит', act: 5, level: 70, weight: 5 },
-  { name: 'Испытание Хаоса', act: 5, level: 68, weight: 4 },
-  { name: 'Испытание Сехем — эндгейм', act: 5, level: 68, weight: 4 },
-  { name: 'Атлас: Поместье Грейвблад', act: 5, level: 72, weight: 3 },
-  { name: 'Атлас: Искажённый домен', act: 5, level: 74, weight: 3 },
-  { name: 'Атлас: Затонувшая цитадель', act: 5, level: 73, weight: 2 }
+  { name: 'Пылающий монолит', act: 7, level: 70, weight: 5 },
+  { name: 'Испытание Хаоса', act: 7, level: 68, weight: 4 },
+  { name: 'Испытание Сехем — эндгейм', act: 7, level: 68, weight: 4 },
+  { name: 'Атлас: Поместье Грейвблад', act: 7, level: 72, weight: 3 },
+  { name: 'Атлас: Искажённый домен', act: 7, level: 74, weight: 3 },
+  { name: 'Атлас: Затонувшая цитадель', act: 7, level: 73, weight: 2 }
 ];
 
 export const CAUSE_TYPES = {

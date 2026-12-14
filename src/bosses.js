@@ -4,6 +4,8 @@
 
 import { ACT_BOSSES } from './bosses-mini.js';
 import { ACT4_BOSSES } from './bosses-act4.js';
+import { ACT5_BOSSES } from './bosses-act5.js';
+import { ACT6_BOSSES } from './bosses-act6.js';
 
 export const ELEMENTS = {
   fire: { label: 'Огонь', color: '#e07a3e', glyph: 'flame' },
@@ -18,7 +20,9 @@ export const ACT_LABELS = {
   1: 'Акт I — Огам',
   2: 'Акт II — Вастири',
   3: 'Акт III — Утзаал',
-  4: 'Акт IV — Нгамакануи'
+  4: 'Акт IV — Нгамакануи',
+  5: 'Акт V — Ориат',
+  6: 'Акт VI — Сны (Азмери?)'
 };
 
 export const BOSSES = [
@@ -1073,6 +1077,8 @@ export const BOSSES = [
 
 BOSSES.push(...ACT_BOSSES);
 BOSSES.push(...ACT4_BOSSES);
+BOSSES.push(...ACT5_BOSSES);
+BOSSES.push(...ACT6_BOSSES);
 
 export const BOSS_BY_SLUG = new Map(BOSSES.map((boss) => [boss.slug, boss]));
 export const BOSS_BY_NAME = new Map(BOSSES.map((boss) => [boss.name, boss]));

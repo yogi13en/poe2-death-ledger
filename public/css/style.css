@@ -754,14 +754,17 @@ button {
 
 .brand-sigil {
   display: block;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 35px;
+  flex: none;
   filter: drop-shadow(0 0 12px rgba(200, 169, 106, 0.18));
 }
 
-.brand-sigil svg {
+.brand-sigil svg,
+.brand-sigil img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 
 .brand-text {
@@ -4568,8 +4571,8 @@ button {
 }
 
 .brand--small .brand-sigil {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 30px;
 }
 
 .footer-brand p {
@@ -5069,8 +5072,8 @@ button {
   }
 
   .brand-sigil {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 29px;
   }
 
   .header-actions {
@@ -5325,8 +5328,33 @@ button {
 }
 
 @media (max-width: 430px) {
-  .header-actions .btn-primary .icon {
+  .brand-eyebrow {
     display: none;
+  }
+
+  .brand-title {
+    margin-top: 0;
+    font-size: 11.5px;
+    letter-spacing: 0.07em;
+  }
+
+  .header-user {
+    padding: 2px;
+  }
+
+  .header-user .icon {
+    display: none;
+  }
+
+  .header-actions .btn-primary {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .header-actions .btn-primary .icon {
+    margin: 0;
   }
 
   .hero-stats {
@@ -5343,6 +5371,12 @@ button {
 
   .summary-grid .stat-card:last-child {
     grid-column: auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .brand-text {
+    display: none;
   }
 }
 

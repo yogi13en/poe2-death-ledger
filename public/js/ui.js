@@ -356,7 +356,15 @@ export function animateCounters(root) {
 }
 
 export function actName(act) {
-  return { 1: 'Акт I', 2: 'Акт II', 3: 'Акт III', 4: 'Акт IV', 5: 'Атлас' }[act] || `Акт ${act}`;
+  return {
+    1: 'Акт I',
+    2: 'Акт II',
+    3: 'Акт III',
+    4: 'Акт IV',
+    5: 'Акт V',
+    6: 'Акт VI',
+    7: 'Атлас'
+  }[act] || `Акт ${act}`;
 }
 
 export function classById(classes, id) {
